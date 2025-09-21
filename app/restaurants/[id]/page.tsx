@@ -43,7 +43,7 @@ export default function RestaurantDetailPage({ params }: { params: { id: string 
       {/* Header */}
       <header className="bg-white border-b border-border px-4 py-3 sticky top-0 z-10">
         <div className="max-w-md mx-auto flex items-center justify-between">
-          <Link href="/restaurants">
+          <Link href="/">
             <Button variant="ghost" size="sm" className="p-2">
               <ArrowLeft className="h-5 w-5" />
             </Button>
@@ -69,7 +69,7 @@ export default function RestaurantDetailPage({ params }: { params: { id: string 
         </div>
 
         {/* Basic Info */}
-        <div className="px-4 py-4 bg-white">
+        <div className="px-4 bg-white py-4">
           <div className="flex items-start justify-between mb-2">
             <h1 className="text-xl font-bold text-gray-900 pr-2">{mockRestaurant.name}</h1>
           </div>
@@ -129,8 +129,8 @@ export default function RestaurantDetailPage({ params }: { params: { id: string 
         </div>
 
         {/* Featured Menu */}
-        <Card className="mx-4 mb-4">
-          <CardContent className="p-4">
+        <Card className="mx-4 mb-4 py-0">
+          <CardContent className="p-4 leading-4">
             <h3 className="text-lg font-semibold text-gray-900 mb-3">注目のメニュー</h3>
             <div className="space-y-3">
               {mockRestaurant.featuredMenus.map((menu, index) => (
@@ -147,7 +147,7 @@ export default function RestaurantDetailPage({ params }: { params: { id: string 
         </Card>
 
         {/* Photo Tabs */}
-        <Card className="mx-4 mb-6">
+        <Card className="mx-4 mb-6 leading-7 py-0">
           <CardContent className="p-4">
             <Tabs defaultValue="all" className="w-full">
               <TabsList className="grid w-full grid-cols-4">
