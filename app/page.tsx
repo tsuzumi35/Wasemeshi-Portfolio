@@ -12,10 +12,13 @@ import {
   Zap,
   ShoppingBag,
   Menu,
+  ChevronLeft,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent } from "@/components/ui/card"
+import { Textarea } from "@/components/ui/textarea"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import Link from "next/link"
 import { sampleRestaurants } from "@/lib/data"
 import { useState, useEffect, useRef } from "react"
@@ -29,6 +32,9 @@ export default function HomePage() {
   const [selectedGenre, setSelectedGenre] = useState<string | null>(null)
   const [selectedSubGenre, setSelectedSubGenre] = useState<string | null>(null)
   const [selectedArea, setSelectedArea] = useState<string | null>(null)
+  const [bookmarkedIds, setBookmarkedIds] = useState<number[]>([])
+  const [showBookmarksPage, setShowBookmarksPage] = useState(false)
+  const [showContactPage, setShowContactPage] = useState(false)
   const [budgetType, setBudgetType] = useState<"lunch" | "dinner">("lunch")
   const [selectedBudget, setSelectedBudget] = useState<{
     lunch: { min: string; max: string }
@@ -75,7 +81,7 @@ export default function HomePage() {
   const areaOptions = ["早稲田・戸山"]
 
   const subGenres: { [key: string]: string[] } = {
-    日本食: ["寿司", "丼物", "定食", "弁当", "粉もの", "洋食", "カレー"],
+    日本食: ["定食", "洋食", "カレー", "丼物", "粉もの", "寿司"],
     麺類: ["ラーメン", "うどん・そば", "油そば"],
     中華料理: [],
     アジア料理: ["韓国料理", "インドカレー"],
@@ -160,6 +166,14 @@ export default function HomePage() {
     return true
   })
 
+  const handleToggleBookmark = (e: React.MouseEvent, restaurantId: number) => {
+    e.stopPropagation()
+    e.preventDefault()
+    setBookmarkedIds((prev) =>
+      prev.includes(restaurantId) ? prev.filter((id) => id !== restaurantId) : [...prev, restaurantId],
+    )
+  }
+
   const handleGenreSelect = (genre: string) => {
     if (selectedGenre === genre) {
       setSelectedGenre(null)
@@ -194,6 +208,181 @@ export default function HomePage() {
   const handleMainGenreClick = () => {
     setSelectedGenre(null)
     setSelectedSubGenre(null)
+  }
+
+  const bookmarkedRestaurants = sampleRestaurants.filter((r) => bookmarkedIds.includes(r.id))
+
+  const handleContactSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    alert("お問い合わせありがとうございます。")
+    setShowContactPage(false)
+  }
+
+  if (showContactPage) {
+    return (
+      <div className="min-h-screen bg-background pb-16">
+        <header className="bg-white border-b border-border px-4 py-3 sticky top-0 z-10">
+          <div className="max-w-md mx-auto flex items-center">
+            <Button variant="ghost" size="sm" onClick={() => setShowContactPage(false)} className="mr-2 -ml-2">
+              <ChevronLeft className="h-6 w-6" />
+            </Button>
+            <h1 className="text-xl font-bold text-center flex-1 mr-8">お問い合わせ</h1>
+          </div>
+        </header>
+        <div className="px-4 py-4">
+          <div className="max-w-md mx-auto">
+            <form onSubmit={handleContactSubmit} className="space-y-6">
+              <div>
+                <label htmlFor="contact-type" className="block text-sm font-medium text-gray-700 mb-1">
+                  お問い合わせ種別
+                </label>
+                <Select>
+                  <SelectTrigger id="contact-type">
+                    <SelectValue placeholder="選択してください" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="bug">不具合の報告</SelectItem>
+                    <SelectItem value="feature">機能のリクエスト</SelectItem>
+                    <SelectItem value="info">掲載情報について</SelectItem>
+                    <SelectItem value="other">その他</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
+                  メールアドレス
+                </label>
+                <Input id="email" type="email" placeholder="your@email.com" required />
+              </div>
+              <div>
+                <label htmlFor="message" className="block text-sm font-medium text-gray-700 mb-1">
+                  お問い合わせ内容
+                </label>
+                <Textarea id="message" placeholder="こちらにお問い合わせ内容をご記入ください。" rows={6} required />
+              </div>
+              <div>
+                <Button type="submit" className="w-full bg-[#8B0000] hover:bg-[#8B0000]/90">
+                  送信する
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (showBookmarksPage) {
+    return (
+      <div className="min-h-screen bg-background pb-16">
+        <header className="bg-white border-b border-border px-4 py-3 sticky top-0 z-10">
+          <div className="max-w-md mx-auto flex items-center">
+            <Button variant="ghost" size="sm" onClick={() => setShowBookmarksPage(false)} className="mr-2 -ml-2">
+              <ChevronLeft className="h-6 w-6" />
+            </Button>
+            <h1 className="text-xl font-bold text-center flex-1 mr-8">ブックマーク一覧</h1>
+          </div>
+        </header>
+        <div className="px-4 py-4">
+          <div className="max-w-md mx-auto">
+            {bookmarkedRestaurants.length > 0 ? (
+              <div className="space-y-4">
+                {bookmarkedRestaurants.map((restaurant) => (
+                  <Link key={restaurant.id} href={`/restaurants/${restaurant.id}`}>
+                    <Card className="hover:shadow-md transition-shadow cursor-pointer leading-7 py-0 px-0">
+                      <CardContent className="p-4">
+                        <div className="flex items-start justify-between mb-2">
+                          <div>
+                            <h4 className="font-bold text-gray-900 text-base mb-1">{restaurant.name}</h4>
+                            <div className="text-sm text-gray-600">
+                              現在地から{restaurant.distance}m（徒歩{restaurant.walkTime}分）
+                            </div>
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="p-1 h-auto"
+                            onClick={(e) => handleToggleBookmark(e, restaurant.id)}
+                          >
+                            <Bookmark
+                              className={`h-5 w-5 ${
+                                bookmarkedIds.includes(restaurant.id) ? "text-yellow-400 fill-current" : "text-gray-400"
+                              }`}
+                            />
+                          </Button>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-1 mb-3">
+                          {restaurant.images.map((image, index) => (
+                            <div key={index} className="aspect-square bg-gray-200 overflow-hidden">
+                              <img
+                                src={image || "/placeholder.svg"}
+                                alt={`${restaurant.name} ${index + 1}`}
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-4">
+                            <div className="flex items-center gap-1">
+                              {[...Array(5)].map((_, i) => (
+                                <Star
+                                  key={i}
+                                  className={`h-4 w-4 ${
+                                    i < Math.floor(restaurant.rating) ? "text-yellow-400 fill-current" : "text-gray-300"
+                                  }`}
+                                />
+                              ))}
+                              <span className="text-sm font-medium ml-1">{restaurant.rating}</span>
+                            </div>
+                            <div className="flex items-center gap-1">
+                              <Bookmark className="h-4 w-4 text-gray-400" />
+                              <span className="text-sm text-gray-600">{restaurant.bookmarks}</span>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1">
+                            <Utensils className="h-4 w-4 text-gray-600" />
+                            <span className="text-sm text-gray-600">{restaurant.genre}</span>
+                          </div>
+
+                          <div className="flex gap-4">
+                            <div className="text-sm">
+                              <span className="font-medium">☀️</span>
+                              <span className="text-gray-600 ml-1">
+                                {restaurant.lunch.min.toLocaleString()}円〜{restaurant.lunch.max.toLocaleString()}円
+                              </span>
+                            </div>
+                            <div className="text-sm">
+                              <span className="font-medium">🌙</span>
+                              <span className="text-gray-600 ml-1">
+                                {restaurant.dinner.min.toLocaleString()}円〜
+                                {restaurant.dinner.max.toLocaleString()}円
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="text-sm">
+                            <span className="font-medium">定休日：</span>
+                            <span className="text-gray-600">{restaurant.closedDay}</span>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-10">
+                <p className="text-gray-500">ブックマークされたお店はありません。</p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -231,9 +420,24 @@ export default function HomePage() {
               {showMenuDropdown && (
                 <div className="absolute top-full right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-20 w-48">
                   <div className="py-1">
-                    <div className="px-4 py-2 text-sm cursor-pointer hover:bg-gray-50">ブックマーク一覧</div>
-                    <div className="px-4 py-2 text-sm cursor-pointer hover:bg-gray-50">設定</div>
-                    <div className="px-4 py-2 text-sm cursor-pointer hover:bg-gray-50">マイページ</div>
+                    <div
+                      className="px-4 py-2 text-sm cursor-pointer hover:bg-gray-50"
+                      onClick={() => {
+                        setShowBookmarksPage(true)
+                        setShowMenuDropdown(false)
+                      }}
+                    >
+                      ブックマーク一覧
+                    </div>
+                    <div
+                      className="px-4 py-2 text-sm cursor-pointer hover:bg-gray-50"
+                      onClick={() => {
+                        setShowContactPage(true)
+                        setShowMenuDropdown(false)
+                      }}
+                    >
+                      お問い合わせ
+                    </div>
                   </div>
                 </div>
               )}
@@ -433,8 +637,17 @@ export default function HomePage() {
                           現在地から{restaurant.distance}m（徒歩{restaurant.walkTime}分）
                         </div>
                       </div>
-                      <Button variant="ghost" size="sm" className="p-1 h-auto">
-                        <Bookmark className="h-4 w-4 text-gray-400" />
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="p-1 h-auto"
+                        onClick={(e) => handleToggleBookmark(e, restaurant.id)}
+                      >
+                        <Bookmark
+                          className={`h-5 w-5 ${
+                            bookmarkedIds.includes(restaurant.id) ? "text-yellow-400 fill-current" : "text-gray-400"
+                          }`}
+                        />
                       </Button>
                     </div>
 
