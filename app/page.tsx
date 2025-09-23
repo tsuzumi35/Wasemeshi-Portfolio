@@ -17,14 +17,47 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent } from "@/components/ui/card"
 import Link from "next/link"
-import { useState } from "react"
+import { sampleRestaurants } from "@/lib/data"
+import { useState, useEffect, useRef } from "react"
 
 export default function HomePage() {
   const [showDetailedSearch, setShowDetailedSearch] = useState(false)
   const [showGenreDropdown, setShowGenreDropdown] = useState(false)
+  const [showAreaDropdown, setShowAreaDropdown] = useState(false)
+  const [showBudgetDropdown, setShowBudgetDropdown] = useState(false)
   const [showMenuDropdown, setShowMenuDropdown] = useState(false)
   const [selectedGenre, setSelectedGenre] = useState<string | null>(null)
   const [selectedSubGenre, setSelectedSubGenre] = useState<string | null>(null)
+  const [selectedArea, setSelectedArea] = useState<string | null>(null)
+  const [budgetType, setBudgetType] = useState<"lunch" | "dinner">("lunch")
+  const [selectedBudget, setSelectedBudget] = useState<{
+    lunch: { min: string; max: string }
+    dinner: { min: string; max: string }
+  }>({
+    lunch: { min: "", max: "" },
+    dinner: { min: "", max: "" },
+  })
+  const genreRef = useRef<HTMLDivElement>(null)
+  const areaRef = useRef<HTMLDivElement>(null)
+  const budgetRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (genreRef.current && !genreRef.current.contains(event.target as Node)) {
+        setShowGenreDropdown(false)
+      }
+      if (areaRef.current && !areaRef.current.contains(event.target as Node)) {
+        setShowAreaDropdown(false)
+      }
+      if (budgetRef.current && !budgetRef.current.contains(event.target as Node)) {
+        setShowBudgetDropdown(false)
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside)
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside)
+    }
+  }, [])
 
   const genreOptions = [
     "日本食",
@@ -38,6 +71,8 @@ export default function HomePage() {
     "パン・スイーツ",
     "居酒屋",
   ]
+
+  const areaOptions = ["早稲田・戸山"]
 
   const subGenres: { [key: string]: string[] } = {
     日本食: ["寿司", "丼物", "定食", "弁当", "粉もの", "洋食", "カレー"],
@@ -53,9 +88,36 @@ export default function HomePage() {
   }
 
   const filterCategories = [
-    { id: "genre", label: "ジャンル", icon: Utensils, onClick: () => setShowGenreDropdown(!showGenreDropdown) },
-    { id: "budget", label: "予算", icon: Clock },
-    { id: "area", label: "エリア", icon: MapPin },
+    {
+      id: "genre",
+      label: "ジャンル",
+      icon: Utensils,
+      onClick: () => {
+        setShowGenreDropdown(!showGenreDropdown)
+        setShowAreaDropdown(false)
+        setShowBudgetDropdown(false)
+      },
+    },
+    {
+      id: "budget",
+      label: "予算",
+      icon: Clock,
+      onClick: () => {
+        setShowBudgetDropdown(!showBudgetDropdown)
+        setShowGenreDropdown(false)
+        setShowAreaDropdown(false)
+      },
+    },
+    {
+      id: "area",
+      label: "エリア",
+      icon: MapPin,
+      onClick: () => {
+        setShowAreaDropdown(!showAreaDropdown)
+        setShowGenreDropdown(false)
+        setShowBudgetDropdown(false)
+      },
+    },
   ]
 
   const specialConditions = [
@@ -64,68 +126,39 @@ export default function HomePage() {
     { id: "wifi", label: "無料Wi-Fiあり", icon: Wifi },
   ]
 
-  const sampleRestaurants = [
-    {
-      id: 1,
-      name: "らーめん太郎",
-      genre: "麺類",
-      distance: 150,
-      walkTime: 2,
-      rating: 4.2,
-      bookmarks: 128,
-      lunch: { min: 800, max: 1200 },
-      dinner: { min: 1000, max: 1500 },
-      closedDay: "月曜日",
-      images: ["/ramen-shop-exterior.jpg", "/ramen-tonkotsu-bowl.jpg", "/ramen-shop-exterior.jpg"],
-    },
-    {
-      id: 2,
-      name: "カフェ・ド・早稲田",
-      genre: "カフェ",
-      distance: 220,
-      walkTime: 3,
-      rating: 4.5,
-      bookmarks: 95,
-      lunch: { min: 1000, max: 1800 },
-      dinner: { min: 1200, max: 2500 },
-      closedDay: "火曜日",
-      images: ["/cozy-cafe-interior.png", "/cozy-cafe-interior.png", "/cozy-cafe-interior.png"],
-    },
-    {
-      id: 3,
-      name: "定食屋まる",
-      genre: "日本食",
-      distance: 380,
-      walkTime: 5,
-      rating: 4.0,
-      bookmarks: 67,
-      lunch: { min: 700, max: 1200 },
-      dinner: { min: 900, max: 1800 },
-      closedDay: "日曜日",
-      images: [
-        "/japanese-teishoku-restaurant.jpg",
-        "/japanese-teishoku-restaurant.jpg",
-        "/japanese-teishoku-restaurant.jpg",
-      ],
-    },
-    {
-      id: 4,
-      name: "イタリアン・ベラ",
-      genre: "フレンチ・イタリアン",
-      distance: 300,
-      walkTime: 4,
-      rating: 4.3,
-      bookmarks: 156,
-      lunch: { min: 1500, max: 2500 },
-      dinner: { min: 2500, max: 4000 },
-      closedDay: "水曜日",
-      images: ["/italian-restaurant-pasta.png", "/italian-restaurant-pasta.png", "/italian-restaurant-pasta.png"],
-    },
-  ]
+  const filteredRestaurants = sampleRestaurants.filter((restaurant) => {
+    // Genre filter
+    if (selectedGenre && restaurant.genre !== selectedGenre) {
+      return false
+    }
 
-  const filteredRestaurants = selectedGenre
-    ? sampleRestaurants.filter((restaurant) => restaurant.genre === selectedGenre)
-    : sampleRestaurants
+    // Sub-genre filter
+    if (selectedSubGenre && (!restaurant.subGenres || !restaurant.subGenres.includes(selectedSubGenre))) {
+      return false
+    }
+
+    // Lunch budget filter
+    const lunchMin = selectedBudget.lunch.min ? parseInt(selectedBudget.lunch.min, 10) : null
+    const lunchMax = selectedBudget.lunch.max ? parseInt(selectedBudget.lunch.max, 10) : null
+    if (lunchMin !== null && restaurant.lunch.max < lunchMin) {
+      return false
+    }
+    if (lunchMax !== null && restaurant.lunch.min > lunchMax) {
+      return false
+    }
+
+    // Dinner budget filter
+    const dinnerMin = selectedBudget.dinner.min ? parseInt(selectedBudget.dinner.min, 10) : null
+    const dinnerMax = selectedBudget.dinner.max ? parseInt(selectedBudget.dinner.max, 10) : null
+    if (dinnerMin !== null && restaurant.dinner.max < dinnerMin) {
+      return false
+    }
+    if (dinnerMax !== null && restaurant.dinner.min > dinnerMax) {
+      return false
+    }
+
+    return true
+  })
 
   const handleGenreSelect = (genre: string) => {
     if (selectedGenre === genre) {
@@ -140,6 +173,22 @@ export default function HomePage() {
 
   const handleSubGenreSelect = (subGenre: string) => {
     setSelectedSubGenre(selectedSubGenre === subGenre ? null : subGenre)
+  }
+
+  const handleAreaSelect = (area: string) => {
+    setSelectedArea(selectedArea === area ? null : area)
+    setShowAreaDropdown(false)
+  }
+
+  const handleBudgetChange = (e: React.ChangeEvent<HTMLInputElement>, type: "min" | "max") => {
+    const value = e.target.value
+    setSelectedBudget((prev) => ({
+      ...prev,
+      [budgetType]: {
+        ...prev[budgetType],
+        [type]: value,
+      },
+    }))
   }
 
   const handleMainGenreClick = () => {
@@ -212,7 +261,19 @@ export default function HomePage() {
             {filterCategories.map((category) => {
               const Icon = category.icon
               return (
-                <div key={category.id} className="relative">
+                <div
+                  key={category.id}
+                  className="relative"
+                  ref={
+                    category.id === "genre"
+                      ? genreRef
+                      : category.id === "area"
+                        ? areaRef
+                        : category.id === "budget"
+                          ? budgetRef
+                          : null
+                  }
+                >
                   <Card
                     className="hover:shadow-md transition-shadow cursor-pointer border-2 hover:border-[#8B0000] leading-[0rem] py-[px]"
                     onClick={category.onClick}
@@ -236,6 +297,68 @@ export default function HomePage() {
                           {genre}
                         </div>
                       ))}
+                    </div>
+                  )}
+
+                  {category.id === "area" && showAreaDropdown && (
+                    <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-10 max-h-48 overflow-y-auto">
+                      {areaOptions.map((area) => (
+                        <div
+                          key={area}
+                          className={`px-3 py-2 text-sm cursor-pointer hover:bg-gray-50 ${
+                            selectedArea === area ? "bg-[#8B0000] text-white" : ""
+                          }`}
+                          onClick={() => handleAreaSelect(area)}
+                        >
+                          {area}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {category.id === "budget" && showBudgetDropdown && (
+                    <div className="absolute top-full left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-10 w-64">
+                      <div className="p-2">
+                        <div className="flex mb-2 border-b">
+                          <button
+                            className={`flex-1 py-1 text-sm font-medium ${
+                              budgetType === "lunch"
+                                ? "text-[#8B0000] border-b-2 border-[#8B0000]"
+                                : "text-gray-500"
+                            }`}
+                            onClick={() => setBudgetType("lunch")}
+                          >
+                            ☀️ ランチ
+                          </button>
+                          <button
+                            className={`flex-1 py-1 text-sm font-medium ${
+                              budgetType === "dinner"
+                                ? "text-[#8B0000] border-b-2 border-[#8B0000]"
+                                : "text-gray-500"
+                            }`}
+                            onClick={() => setBudgetType("dinner")}
+                          >
+                            🌙 ディナー
+                          </button>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Input
+                            type="number"
+                            placeholder="下限なし"
+                            value={selectedBudget[budgetType].min}
+                            onChange={(e) => handleBudgetChange(e, "min")}
+                            className="text-sm"
+                          />
+                          <span>〜</span>
+                          <Input
+                            type="number"
+                            placeholder="上限なし"
+                            value={selectedBudget[budgetType].max}
+                            onChange={(e) => handleBudgetChange(e, "max")}
+                            className="text-sm"
+                          />
+                        </div>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -374,13 +497,6 @@ export default function HomePage() {
               </Link>
             ))}
           </div>
-        </div>
-      </div>
-
-      {/* Bottom Navigation Placeholder */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-border px-4 py-2">
-        <div className="max-w-md mx-auto flex justify-center">
-          <p className="text-xs text-gray-500">早稲田大学周辺の飲食店情報</p>
         </div>
       </div>
     </div>
