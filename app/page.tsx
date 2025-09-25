@@ -22,6 +22,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import Link from "next/link"
 import { sampleRestaurants } from "@/lib/data"
 import { useState, useEffect, useRef } from "react"
+import { Check } from "lucide-react"
+import { Filter } from "lucide-react"
 
 export default function HomePage() {
   const [showDetailedSearch, setShowDetailedSearch] = useState(false)
@@ -36,6 +38,7 @@ export default function HomePage() {
   const [showBookmarksPage, setShowBookmarksPage] = useState(false)
   const [showContactPage, setShowContactPage] = useState(false)
   const [budgetType, setBudgetType] = useState<"lunch" | "dinner">("lunch")
+  const [selectedConditions, setSelectedConditions] = useState<string[]>([])
   const [selectedBudget, setSelectedBudget] = useState<{
     lunch: { min: string; max: string }
     dinner: { min: string; max: string }
@@ -46,6 +49,9 @@ export default function HomePage() {
   const genreRef = useRef<HTMLDivElement>(null)
   const areaRef = useRef<HTMLDivElement>(null)
   const budgetRef = useRef<HTMLDivElement>(null)
+  const detailedRef = useRef<HTMLDivElement>(null)
+  const summaryRef = useRef<HTMLDivElement>(null)
+  const [showSummaryDropdown, setShowSummaryDropdown] = useState(false)
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -57,6 +63,12 @@ export default function HomePage() {
       }
       if (budgetRef.current && !budgetRef.current.contains(event.target as Node)) {
         setShowBudgetDropdown(false)
+      }
+      if (detailedRef.current && !detailedRef.current.contains(event.target as Node)) {
+        setShowDetailedSearch(false)
+      }
+      if (summaryRef.current && !summaryRef.current.contains(event.target as Node)) {
+        setShowSummaryDropdown(false)
       }
     }
     document.addEventListener("mousedown", handleClickOutside)
@@ -163,6 +175,13 @@ export default function HomePage() {
       return false
     }
 
+    // Conditions filter
+    if (selectedConditions.length > 0) {
+      if (!selectedConditions.every((cond) => restaurant.conditions?.includes(cond))) {
+        return false
+      }
+    }
+
     return true
   })
 
@@ -194,6 +213,12 @@ export default function HomePage() {
     setShowAreaDropdown(false)
   }
 
+  const handleConditionToggle = (conditionId: string) => {
+    setSelectedConditions((prev) =>
+      prev.includes(conditionId) ? prev.filter((id) => id !== conditionId) : [...prev, conditionId],
+    )
+  }
+
   const handleBudgetChange = (e: React.ChangeEvent<HTMLInputElement>, type: "min" | "max") => {
     const value = e.target.value
     setSelectedBudget((prev) => ({
@@ -217,6 +242,29 @@ export default function HomePage() {
     alert("お問い合わせありがとうございます。")
     setShowContactPage(false)
   }
+
+  const handleClearAll = () => {
+    setSelectedGenre(null)
+    setSelectedSubGenre(null)
+    setSelectedArea(null)
+    setSelectedBudget({
+      lunch: { min: "", max: "" },
+      dinner: { min: "", max: "" },
+    })
+    setSelectedConditions([])
+    setShowSummaryDropdown(false)
+  }
+
+  const appliedCount = (() => {
+    let count = 0
+    if (selectedGenre) count += 1
+    if (selectedSubGenre) count += 1
+    if (selectedArea) count += 1
+    if (selectedBudget.lunch.min || selectedBudget.lunch.max) count += 1
+    if (selectedBudget.dinner.min || selectedBudget.dinner.max) count += 1
+    count += selectedConditions.length
+    return count
+  })()
 
   if (showContactPage) {
     return (
@@ -450,15 +498,119 @@ export default function HomePage() {
         <div className="max-w-md mx-auto">
           <div className="flex items-center justify-between mb-2">
             <h3 className="text-sm font-medium text-gray-900">条件からさがす</h3>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowDetailedSearch(!showDetailedSearch)}
-              className="text-xs px-3 py-1 h-7"
-            >
-              詳細検索
-              <ChevronDown className={`h-3 w-3 ml-1 transition-transform ${showDetailedSearch ? "rotate-180" : ""}`} />
-            </Button>
+            <div className="flex items-center gap-2">
+              <div className="relative" ref={summaryRef}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowSummaryDropdown(!showSummaryDropdown)}
+                  className="text-xs px-3 py-1 h-7 relative"
+                >
+                  <span className="relative inline-flex">
+                    <Filter className="h-3.5 w-3.5 mr-1 text-gray-700" />
+                    {appliedCount > 0 && (
+                      <span className="absolute -top-1 -right-1 inline-flex items-center justify-center rounded-full bg-[#8B0000] text-white text-[10px] leading-none h-4 min-w-4 px-1">
+                        {appliedCount}
+                      </span>
+                    )}
+                  </span>
+                  条件
+                </Button>
+
+                {showSummaryDropdown && (
+                  <div className="absolute right-0 mt-1 w-64 bg-white border border-gray-200 rounded-lg shadow-lg z-20">
+                    <div className="p-2 space-y-2 max-h-80 overflow-auto text-sm">
+                      <div className="font-medium text-gray-800">選択中の条件</div>
+                      <div className="space-y-1 text-gray-700">
+                        {(selectedGenre || selectedSubGenre) && (
+                          <div>
+                            <span className="text-gray-500">ジャンル：</span>
+                            <span>{selectedGenre}{selectedSubGenre ? ` / ${selectedSubGenre}` : ""}</span>
+                          </div>
+                        )}
+                        {selectedArea && (
+                          <div>
+                            <span className="text-gray-500">エリア：</span>
+                            <span>{selectedArea}</span>
+                          </div>
+                        )}
+                        {(selectedBudget.lunch.min || selectedBudget.lunch.max) && (
+                          <div>
+                            <span className="text-gray-500">☀️ ランチ：</span>
+                            <span>
+                              {selectedBudget.lunch.min || "下限なし"}〜{selectedBudget.lunch.max || "上限なし"} 円
+                            </span>
+                          </div>
+                        )}
+                        {(selectedBudget.dinner.min || selectedBudget.dinner.max) && (
+                          <div>
+                            <span className="text-gray-500">🌙 ディナー：</span>
+                            <span>
+                              {selectedBudget.dinner.min || "下限なし"}〜{selectedBudget.dinner.max || "上限なし"} 円
+                            </span>
+                          </div>
+                        )}
+                        {selectedConditions.length > 0 && (
+                          <div>
+                            <span className="text-gray-500">条件：</span>
+                            <span>
+                              {selectedConditions
+                                .map((id) => specialConditions.find((c) => c.id === id)?.label || id)
+                                .join("、")}
+                            </span>
+                          </div>
+                        )}
+                        {appliedCount === 0 && <div className="text-gray-400">未選択</div>}
+                      </div>
+                      <div className="pt-2 border-t flex items-center justify-between">
+                        <Button variant="ghost" size="sm" className="h-7 text-xs text-gray-700" onClick={handleClearAll}>
+                          全てクリア
+                        </Button>
+                        <Button variant="default" size="sm" className="h-7 text-xs bg-[#8B0000] hover:bg-[#8B0000]/90" onClick={() => setShowSummaryDropdown(false)}>
+                          閉じる
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="relative" ref={detailedRef}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowDetailedSearch(!showDetailedSearch)}
+                className="text-xs px-3 py-1 h-7"
+              >
+                詳細検索
+                <ChevronDown className={`h-3 w-3 ml-1 transition-transform ${showDetailedSearch ? "rotate-180" : ""}`} />
+              </Button>
+
+              {showDetailedSearch && (
+                <div className="absolute right-0 mt-1 w-56 bg-white border border-gray-200 rounded-lg shadow-lg z-20">
+                  <div className="py-1 max-h-64 overflow-auto">
+                    {specialConditions.map((condition) => {
+                      const Icon = condition.icon
+                      const isSelected = selectedConditions.includes(condition.id)
+                      return (
+                        <button
+                          key={condition.id}
+                          onClick={() => handleConditionToggle(condition.id)}
+                          className={`w-full flex items-center gap-2 px-3 py-2 text-sm hover:bg-gray-50 ${
+                            isSelected ? "text-[#8B0000]" : "text-gray-700"
+                          }`}
+                        >
+                          <Icon className={`h-4 w-4 ${isSelected ? "text-[#8B0000]" : "text-gray-500"}`} />
+                          <span className="flex-1 text-left">{condition.label}</span>
+                          {isSelected && <Check className="h-4 w-4 text-[#8B0000]" />}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+              </div>
+            </div>
           </div>
 
           <div className="grid grid-cols-3 gap-3 mb-2">
@@ -602,23 +754,7 @@ export default function HomePage() {
             </div>
           )}
 
-          {showDetailedSearch && (
-            <div className="space-y-2 mb-2">
-              {specialConditions.map((condition) => {
-                const Icon = condition.icon
-                return (
-                  <Link key={condition.id} href={`/restaurants?special=${condition.id}`}>
-                    <Card className="hover:shadow-sm transition-shadow cursor-pointer border hover:border-[#8B0000] py-0">
-                      <CardContent className="p-2 flex items-center">
-                        <Icon className="h-4 w-4 mr-2 text-[#8B0000]" />
-                        <span className="text-xs font-medium text-gray-700">{condition.label}</span>
-                      </CardContent>
-                    </Card>
-                  </Link>
-                )
-              })}
-            </div>
-          )}
+          {/* Removed old grid for detailed search; now using dropdown */}
         </div>
       </div>
 

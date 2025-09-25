@@ -11,6 +11,7 @@ export type Restaurant = {
   closedDay: string
   images: string[]
   subGenres?: string[]
+  conditions?: string[]
 }
 
 export const sampleRestaurants: Restaurant[] = [
@@ -27,6 +28,7 @@ export const sampleRestaurants: Restaurant[] = [
     closedDay: "月曜日",
     images: ["/ramen-shop-exterior.jpg", "/ramen-tonkotsu-bowl.jpg", "/ramen-shop-exterior.jpg"],
     subGenres: ["ラーメン"],
+    conditions: ["takeout"],
   },
   {
     id: 2,
@@ -41,6 +43,7 @@ export const sampleRestaurants: Restaurant[] = [
     closedDay: "火曜日",
     images: ["/cozy-cafe-interior.png", "/cozy-cafe-interior.png", "/cozy-cafe-interior.png"],
     subGenres: ["カフェ", "コーヒーショップ"],
+    conditions: ["charging", "wifi"],
   },
   {
     id: 3,
@@ -59,6 +62,7 @@ export const sampleRestaurants: Restaurant[] = [
       "/japanese-teishoku-restaurant.jpg",
     ],
     subGenres: ["定食"],
+    conditions: ["takeout"],
   },
   {
     id: 4,
@@ -73,5 +77,6 @@ export const sampleRestaurants: Restaurant[] = [
     closedDay: "水曜日",
     images: ["/italian-restaurant-pasta.png", "/italian-restaurant-pasta.png", "/italian-restaurant-pasta.png"],
     subGenres: ["イタリアン"],
+    conditions: ["wifi"],
   },
 ]
