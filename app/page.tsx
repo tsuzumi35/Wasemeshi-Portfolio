@@ -22,8 +22,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import Link from "next/link"
 import { sampleRestaurants } from "@/lib/data"
 import { useState, useEffect, useRef } from "react"
-import { Check } from "lucide-react"
-import { Filter } from "lucide-react"
+import { Check, Filter } from "lucide-react"
+import { SunIcon } from "@/components/icons/SunIcon"
+import { MoonIcon } from "@/components/icons/MoonIcon"
 
 export default function HomePage() {
   const [showDetailedSearch, setShowDetailedSearch] = useState(false)
@@ -343,7 +344,7 @@ export default function HomePage() {
                           <div>
                             <h4 className="font-bold text-gray-900 text-base mb-1">{restaurant.name}</h4>
                             <div className="text-sm text-gray-600">
-                              現在地から{restaurant.distance}m（徒歩{restaurant.walkTime}分）
+                              現在地から250m（3分）
                             </div>
                           </div>
                           <Button
@@ -396,21 +397,19 @@ export default function HomePage() {
                             <span className="text-sm text-gray-600">{restaurant.genre}</span>
                           </div>
 
-                          <div className="flex gap-4">
                             <div className="text-sm">
-                              <span className="font-medium">☀️</span>
-                              <span className="text-gray-600 ml-1">
-                                {restaurant.lunch.min.toLocaleString()}円〜{restaurant.lunch.max.toLocaleString()}円
+                              <SunIcon className="h-4 w-4 inline-block mr-1" />
+                              <span className="text-gray-600">
+                                {restaurant.lunch.min.toLocaleString()}〜{restaurant.lunch.max.toLocaleString()}円
                               </span>
                             </div>
                             <div className="text-sm">
-                              <span className="font-medium">🌙</span>
-                              <span className="text-gray-600 ml-1">
-                                {restaurant.dinner.min.toLocaleString()}円〜
+                              <MoonIcon className="h-4 w-4 inline-block mr-1" />
+                              <span className="text-gray-600">
+                                {restaurant.dinner.min.toLocaleString()}〜
                                 {restaurant.dinner.max.toLocaleString()}円
                               </span>
                             </div>
-                          </div>
 
                           <div className="text-sm">
                             <span className="font-medium">定休日：</span>
@@ -509,12 +508,11 @@ export default function HomePage() {
                   <span className="relative inline-flex">
                     <Filter className="h-3.5 w-3.5 mr-1 text-gray-700" />
                     {appliedCount > 0 && (
-                      <span className="absolute -top-1 -right-1 inline-flex items-center justify-center rounded-full bg-[#8B0000] text-white text-[10px] leading-none h-4 min-w-4 px-1">
+                      <span className="absolute -top-0.5 -right-0.5 inline-flex items-center justify-center rounded-full bg-[#8B0000] text-white text-[9px] leading-none h-3 min-w-3">
                         {appliedCount}
                       </span>
                     )}
                   </span>
-                  条件
                 </Button>
 
                 {showSummaryDropdown && (
@@ -536,7 +534,7 @@ export default function HomePage() {
                         )}
                         {(selectedBudget.lunch.min || selectedBudget.lunch.max) && (
                           <div>
-                            <span className="text-gray-500">☀️ ランチ：</span>
+                            <span className="text-gray-500"><SunIcon className="h-4 w-4 inline-block mr-1" /> ランチ：</span>
                             <span>
                               {selectedBudget.lunch.min || "下限なし"}〜{selectedBudget.lunch.max || "上限なし"} 円
                             </span>
@@ -544,7 +542,7 @@ export default function HomePage() {
                         )}
                         {(selectedBudget.dinner.min || selectedBudget.dinner.max) && (
                           <div>
-                            <span className="text-gray-500">🌙 ディナー：</span>
+                            <span className="text-gray-500"><MoonIcon className="h-4 w-4 inline-block mr-1" /> ディナー：</span>
                             <span>
                               {selectedBudget.dinner.min || "下限なし"}〜{selectedBudget.dinner.max || "上限なし"} 円
                             </span>
@@ -582,7 +580,7 @@ export default function HomePage() {
                 onClick={() => setShowDetailedSearch(!showDetailedSearch)}
                 className="text-xs px-3 py-1 h-7"
               >
-                詳細検索
+                詳細条件
                 <ChevronDown className={`h-3 w-3 ml-1 transition-transform ${showDetailedSearch ? "rotate-180" : ""}`} />
               </Button>
 
@@ -684,7 +682,7 @@ export default function HomePage() {
                             }`}
                             onClick={() => setBudgetType("lunch")}
                           >
-                            ☀️ ランチ
+                            <SunIcon className="h-4 w-4 inline-block mr-1" /> ランチ
                           </button>
                           <button
                             className={`flex-1 py-1 text-sm font-medium ${
@@ -694,7 +692,7 @@ export default function HomePage() {
                             }`}
                             onClick={() => setBudgetType("dinner")}
                           >
-                            🌙 ディナー
+                            <MoonIcon className="h-4 w-4 inline-block mr-1" /> ディナー
                           </button>
                         </div>
                         <div className="flex items-center gap-2">
@@ -766,79 +764,95 @@ export default function HomePage() {
               <Link key={restaurant.id} href={`/restaurants/${restaurant.id}`}>
                 <Card className="hover:shadow-md transition-shadow cursor-pointer leading-7 py-0 px-0">
                   <CardContent className="p-4">
-                    <div className="flex items-start justify-between mb-2">
-                      <div>
-                        <h4 className="font-bold text-gray-900 text-base mb-1">{restaurant.name}</h4>
-                        <div className="text-sm text-gray-600">
-                          現在地から{restaurant.distance}m（徒歩{restaurant.walkTime}分）
-                        </div>
-                      </div>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="p-1 h-auto"
-                        onClick={(e) => handleToggleBookmark(e, restaurant.id)}
-                      >
-                        <Bookmark
-                          className={`h-5 w-5 ${
-                            bookmarkedIds.includes(restaurant.id) ? "text-yellow-400 fill-current" : "text-gray-400"
-                          }`}
+                    <div className="flex gap-3">
+                      {/* Image */}
+                      <div className="flex-shrink-0 w-28 h-28 rounded-md overflow-hidden bg-gray-200">
+                        <img
+                          src={restaurant.images[0] || "/placeholder.svg"}
+                          alt={`${restaurant.name}`}
+                          className="w-full h-full object-cover"
                         />
-                      </Button>
-                    </div>
-
-                    <div className="grid grid-cols-3 gap-1 mb-3">
-                      {restaurant.images.map((image, index) => (
-                        <div key={index} className="aspect-square bg-gray-200 overflow-hidden">
-                          <img
-                            src={image || "/placeholder.svg"}
-                            alt={`${restaurant.name} ${index + 1}`}
-                            className="w-full h-full object-cover"
-                          />
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-4">
-                        <div className="flex items-center gap-1">
-                          {[...Array(5)].map((_, i) => (
-                            <Star
-                              key={i}
-                              className={`h-4 w-4 ${i < Math.floor(restaurant.rating) ? "text-yellow-400 fill-current" : "text-gray-300"}`}
-                            />
-                          ))}
-                          <span className="text-sm font-medium ml-1">{restaurant.rating}</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <Bookmark className="h-4 w-4 text-gray-400" />
-                          <span className="text-sm text-gray-600">{restaurant.bookmarks}</span>
-                        </div>
                       </div>
 
-                      <div className="flex items-center gap-1">
-                        <Utensils className="h-4 w-4 text-gray-600" />
-                        <span className="text-sm text-gray-600">{restaurant.genre}</span>
-                      </div>
+                      {/* Info */}
+                      <div className="flex-1 min-w-0 flex flex-col justify-between">
+                        <div>
+                          <div className="flex items-start justify-between">
+                            <div className="min-w-0">
+                              <h4 className="font-bold text-gray-900 text-base mb-0.5 truncate">{restaurant.name}</h4>
+                              <div className="mt-0.5 flex items-center gap-2 text-xs sm:text-sm">
+                                <div className="text-gray-600 flex items-center gap-1">
+                                  <MapPin className="h-4 w-4 text-gray-600" />
+                                  <span>
+                                    180m（2分）
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-1 text-gray-700">
+                                  <span
+                                    className="inline-flex items-center justify-center rounded-sm border border-gray-300 bg-white text-gray-700 text-[10px] leading-none h-4 w-4"
+                                    title={`定休日：${restaurant.closedDay}`}
+                                  >
+                                    休
+                                  </span>
+                                  <span className="text-xs text-gray-500 truncate" title={restaurant.closedDay}>
+                                    {restaurant.closedDay}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="p-1 h-auto -mr-2 -mt-2 flex-shrink-0"
+                              onClick={(e) => handleToggleBookmark(e, restaurant.id)}
+                            >
+                              <Bookmark
+                                className={`h-5 w-5 ${
+                                  bookmarkedIds.includes(restaurant.id) ? "text-yellow-400 fill-current" : "text-gray-400"
+                                }`}
+                              />
+                            </Button>
+                          </div>
 
-                      <div className="flex gap-4">
-                        <div className="text-sm">
-                          <span className="font-medium">☀️</span>
-                          <span className="text-gray-600 ml-1">
-                            {restaurant.lunch.min.toLocaleString()}円〜{restaurant.lunch.max.toLocaleString()}円
-                          </span>
+                          <div className="mt-1 flex items-center justify-between text-sm">
+                             <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-0.5">
+                                  {[...Array(5)].map((_, i) => (
+                                    <Star
+                                      key={i}
+                                      className={`h-4 w-4 ${i < Math.floor(restaurant.rating) ? "text-yellow-400 fill-current" : "text-gray-300"}`}
+                                    />
+                                  ))}
+                                </div>
+                                <span className="font-medium">{restaurant.rating}</span>
+                                <div className="flex items-center gap-1 text-gray-500">
+                                  <Bookmark className="h-3 w-3" />
+                                  <span className="text-xs">{restaurant.bookmarks}</span>
+                                </div>
+                              </div>
+                          </div>
                         </div>
-                        <div className="text-sm">
-                          <span className="font-medium">🌙</span>
-                          <span className="text-gray-600 ml-1">
-                            {restaurant.dinner.min.toLocaleString()}円〜{restaurant.dinner.max.toLocaleString()}円
-                          </span>
-                        </div>
-                      </div>
 
-                      <div className="text-sm">
-                        <span className="font-medium">定休日：</span>
-                        <span className="text-gray-600">{restaurant.closedDay}</span>
+                        <div className="space-y-1 text-xs sm:text-sm">
+                           <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-1 text-gray-600">
+                                <SunIcon className="h-4 w-4 flex-shrink-0" />
+                                <span className="truncate">
+                                  {restaurant.lunch.min.toLocaleString()}〜{restaurant.lunch.max.toLocaleString()}円
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1 text-gray-600">
+                                <MoonIcon className="h-4 w-4 flex-shrink-0" />
+                                <span className="truncate">
+                                  {restaurant.dinner.min.toLocaleString()}〜{restaurant.dinner.max.toLocaleString()}円
+                                </span>
+                              </div>
+                            </div>
+                          <div className="text-gray-700 flex items-center gap-1">
+                            <Utensils className="h-4 w-4 text-gray-600" />
+                            <span className="truncate">{restaurant.genre}</span>
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </CardContent>
