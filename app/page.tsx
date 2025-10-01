@@ -269,8 +269,8 @@ export default function HomePage() {
 
   if (showContactPage) {
     return (
-      <div className="min-h-screen bg-background pb-16">
-        <header className="bg-white border-b border-border px-4 py-3 sticky top-0 z-10">
+      <div className="min-h-screen bg-[#F5F5F7] pb-16">
+        <header className="bg-[#F5F5F7] border-b border-border px-4 py-3 sticky top-0 z-10">
           <div className="max-w-md mx-auto flex items-center">
             <Button variant="ghost" size="sm" onClick={() => setShowContactPage(false)} className="mr-2 -ml-2">
               <ChevronLeft className="h-6 w-6" />
@@ -323,8 +323,8 @@ export default function HomePage() {
 
   if (showBookmarksPage) {
     return (
-      <div className="min-h-screen bg-background pb-16">
-        <header className="bg-white border-b border-border px-4 py-3 sticky top-0 z-10">
+      <div className="min-h-screen bg-[#F5F5F7] pb-16">
+        <header className="bg-[#F5F5F7] border-b border-border px-4 py-3 sticky top-0 z-10">
           <div className="max-w-md mx-auto flex items-center">
             <Button variant="ghost" size="sm" onClick={() => setShowBookmarksPage(false)} className="mr-2 -ml-2">
               <ChevronLeft className="h-6 w-6" />
@@ -433,15 +433,15 @@ export default function HomePage() {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-16">
+    <div className="min-h-screen bg-[#F5F5F7] pb-16">
       {/* Header */}
-      <header className="bg-white border-b border-border px-4 py-3">
+      <header className="bg-[#F5F5F7] border-b border-border px-4 py-3">
         <div className="max-w-md mx-auto">
           <h1 className="text-xl font-bold text-[#8B0000] text-center">わせメシ</h1>
         </div>
       </header>
 
-      <div className="relative bg-gradient-to-b from-gray-50 to-white py-1 px-4">
+      <div className="relative bg-[#F5F5F7] py-1 px-4">
         <div className="max-w-md mx-auto">
           {/* Search Bar */}
           <div className="flex gap-2 mb-2">
@@ -789,7 +789,7 @@ export default function HomePage() {
                                 </div>
                                 <div className="flex items-center gap-1 text-gray-700">
                                   <span
-                                    className="inline-flex items-center justify-center rounded-sm border border-gray-300 bg-white text-gray-700 text-[10px] leading-none h-4 w-4"
+                                    className="inline-flex items-center justify-center rounded-sm border border-gray-300 bg-[#F5F5F7] text-gray-700 text-[10px] leading-none h-4 w-4"
                                     title={`定休日：${restaurant.closedDay}`}
                                   >
                                     休
