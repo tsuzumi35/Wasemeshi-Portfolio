@@ -764,7 +764,7 @@ export default function HomePage() {
               <Link key={restaurant.id} href={`/restaurants/${restaurant.id}`}>
                 <Card className="hover:shadow-md transition-shadow cursor-pointer leading-7 py-0 px-0">
                   <CardContent className="p-4">
-                    <div className="flex gap-3">
+                    <div className="grid grid-cols-[7rem_1fr] gap-3">
                       {/* Image */}
                       <div className="flex-shrink-0 w-28 h-28 rounded-md overflow-hidden bg-gray-200">
                         <img
@@ -775,81 +775,54 @@ export default function HomePage() {
                       </div>
 
                       {/* Info */}
-                      <div className="flex-1 min-w-0 flex flex-col justify-between">
-                        <div>
-                          <div className="flex items-start justify-between">
-                            <div className="min-w-0">
-                              <h4 className="font-bold text-gray-900 text-base mb-0.5 truncate">{restaurant.name}</h4>
-                              <div className="mt-0.5 flex items-center gap-2 text-xs sm:text-sm">
-                                <div className="text-gray-600 flex items-center gap-1">
-                                  <MapPin className="h-4 w-4 text-gray-600" />
-                                  <span>
-                                    180m（2分）
-                                  </span>
-                                </div>
-                                <div className="flex items-center gap-1 text-gray-700">
-                                  <span
-                                    className="inline-flex items-center justify-center rounded-sm border border-gray-300 bg-[#F5F5F7] text-gray-700 text-[10px] leading-none h-4 w-4"
-                                    title={`定休日：${restaurant.closedDay}`}
-                                  >
-                                    休
-                                  </span>
-                                  <span className="text-xs text-gray-500 truncate" title={restaurant.closedDay}>
-                                    {restaurant.closedDay}
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="p-1 h-auto -mr-2 -mt-2 flex-shrink-0"
-                              onClick={(e) => handleToggleBookmark(e, restaurant.id)}
-                            >
-                              <Bookmark
-                                className={`h-5 w-5 ${
-                                  bookmarkedIds.includes(restaurant.id) ? "text-yellow-400 fill-current" : "text-gray-400"
-                                }`}
-                              />
-                            </Button>
-                          </div>
-
-                          <div className="mt-1 flex items-center justify-between text-sm">
-                             <div className="flex items-center gap-2">
-                                <div className="flex items-center gap-0.5">
-                                  {[...Array(5)].map((_, i) => (
-                                    <Star
-                                      key={i}
-                                      className={`h-4 w-4 ${i < Math.floor(restaurant.rating) ? "text-yellow-400 fill-current" : "text-gray-300"}`}
-                                    />
-                                  ))}
-                                </div>
-                                <span className="font-medium">{restaurant.rating}</span>
-                                <div className="flex items-center gap-1 text-gray-500">
-                                  <Bookmark className="h-3 w-3" />
-                                  <span className="text-xs">{restaurant.bookmarks}</span>
-                                </div>
-                              </div>
-                          </div>
+                      <div className="min-w-0 flex flex-col gap-2 overflow-hidden pb-2">
+                        <div className="flex items-center justify-between">
+                          <h4 className="font-bold text-gray-900 text-sm truncate pr-2">{restaurant.name}</h4>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="p-1 h-auto flex-shrink-0"
+                            onClick={(e) => handleToggleBookmark(e, restaurant.id)}
+                          >
+                            <Bookmark
+                              className={`h-5 w-5 ${
+                                bookmarkedIds.includes(restaurant.id) ? "text-yellow-400 fill-current" : "text-gray-400"
+                              }`}
+                            />
+                          </Button>
                         </div>
 
-                        <div className="space-y-1 text-xs sm:text-sm">
-                           <div className="flex items-center justify-between gap-2">
-                              <div className="flex items-center gap-1 text-gray-600">
-                                <SunIcon className="h-4 w-4 flex-shrink-0" />
-                                <span className="truncate">
-                                  {restaurant.lunch.min.toLocaleString()}〜{restaurant.lunch.max.toLocaleString()}円
-                                </span>
-                              </div>
-                              <div className="flex items-center gap-1 text-gray-600">
-                                <MoonIcon className="h-4 w-4 flex-shrink-0" />
-                                <span className="truncate">
-                                  {restaurant.dinner.min.toLocaleString()}〜{restaurant.dinner.max.toLocaleString()}円
-                                </span>
-                              </div>
+                        <div className="space-y-1">
+                          {/* 2nd line: rating (with reviews) + distance/time */}
+                          <div className="flex items-baseline gap-x-2 leading-tight">
+                            <div className="flex items-center gap-1.5 text-gray-800 flex-shrink-0 text-sm">
+                              <Star className="h-4 w-4 text-yellow-400 fill-current flex-none" />
+                              <span className="font-medium">{`${restaurant.rating}（${restaurant.bookmarks}件）`}</span>
                             </div>
-                          <div className="text-gray-700 flex items-center gap-1">
-                            <Utensils className="h-4 w-4 text-gray-600" />
+                            <div className="flex items-center gap-1 text-gray-600 truncate text-xs">
+                              <MapPin className="h-3 w-3 flex-shrink-0" />
+                              <span className="truncate">{`${restaurant.distance}m（徒歩${restaurant.walkTime}分）`}</span>
+                            </div>
+                          </div>
+
+                          {/* 3rd line: budgets (existing icons/values) */}
+                          <div className="flex items-center gap-x-2 text-xs">
+                            <div className="flex items-center gap-1 text-gray-600">
+                              <SunIcon className="h-3 w-3 flex-shrink-0" />
+                              <span className="truncate">
+                                {restaurant.lunch.min.toLocaleString()}〜{restaurant.lunch.max.toLocaleString()}円
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-1 text-gray-600">
+                              <MoonIcon className="h-3 w-3 flex-shrink-0" />
+                              <span className="truncate">
+                                {restaurant.dinner.min.toLocaleString()}〜{restaurant.dinner.max.toLocaleString()}円
+                              </span>
+                            </div>
+                          </div>
+                          {/* 4th line: genre */}
+                          <div className="text-gray-700 flex items-center gap-1 text-xs">
+                            <Utensils className="h-3 w-3 text-gray-600" />
                             <span className="truncate">{restaurant.genre}</span>
                           </div>
                         </div>
