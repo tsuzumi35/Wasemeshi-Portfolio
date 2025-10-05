@@ -1,0 +1,38 @@
+"use client"
+
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import { Home, Search, User } from "lucide-react"
+import { cn } from "@/lib/utils"
+
+export function TabBar() {
+  const pathname = usePathname()
+
+  const tabs = [
+    { href: "/", label: "ホーム", icon: Home },
+    { href: "/decide", label: "お店決め", icon: Search },
+    { href: "/mypage", label: "マイページ", icon: User },
+  ]
+
+  return (
+    <div className="fixed bottom-0 left-0 right-0 z-50 bg-background border-t">
+      <div className="flex justify-around h-16">
+        {tabs.map((tab) => (
+          <Link
+            key={tab.href}
+            href={tab.href}
+            className={cn(
+              "flex flex-col items-center justify-center w-full text-sm font-medium transition-colors",
+              pathname === tab.href
+                ? "text-primary"
+                : "text-muted-foreground hover:text-primary"
+            )}
+          >
+            <tab.icon className="h-6 w-6 mb-1" />
+            <span>{tab.label}</span>
+          </Link>
+        ))}
+      </div>
+    </div>
+  )
+}

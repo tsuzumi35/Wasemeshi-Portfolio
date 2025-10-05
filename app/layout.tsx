@@ -3,6 +3,7 @@ import type { Metadata } from "next"
 import { Noto_Sans_JP } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
 import { Suspense } from "react"
+import { TabBar } from "@/components/tab-bar"
 import "./globals.css"
 
 const notoSansJp = Noto_Sans_JP({
@@ -25,7 +26,11 @@ export default function RootLayout({
   return (
     <html lang="ja" className={notoSansJp.variable}>
       <body>
-        <Suspense fallback={null}>{children}</Suspense>
+        <div className="flex flex-col min-h-screen">
+          <main className="flex-1 pb-16">{children}</main>
+          <TabBar />
+        </div>
+        <Suspense fallback={null} />
         <Analytics />
       </body>
     </html>
