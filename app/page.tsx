@@ -13,6 +13,8 @@ import {
   ShoppingBag,
   Menu,
   ChevronLeft,
+  ArrowUpDown,
+  SlidersHorizontal,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -53,6 +55,9 @@ export default function HomePage() {
   const detailedRef = useRef<HTMLDivElement>(null)
   const summaryRef = useRef<HTMLDivElement>(null)
   const [showSummaryDropdown, setShowSummaryDropdown] = useState(false)
+  const [sortBy, setSortBy] = useState<"distance" | "rating">("distance")
+  const [showSortDropdown, setShowSortDropdown] = useState(false)
+  const sortRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -70,6 +75,9 @@ export default function HomePage() {
       }
       if (summaryRef.current && !summaryRef.current.contains(event.target as Node)) {
         setShowSummaryDropdown(false)
+      }
+      if (sortRef.current && !sortRef.current.contains(event.target as Node)) {
+        setShowSortDropdown(false)
       }
     }
     document.addEventListener("mousedown", handleClickOutside)
@@ -184,6 +192,13 @@ export default function HomePage() {
     }
 
     return true
+  })
+
+  const sortedRestaurants = [...filteredRestaurants].sort((a, b) => {
+    if (sortBy === "rating") {
+      return b.rating - a.rating
+    }
+    return a.distance - b.distance
   })
 
   const handleToggleBookmark = (e: React.MouseEvent, restaurantId: number) => {
@@ -384,7 +399,7 @@ export default function HomePage() {
                                   }`}
                                 />
                               ))}
-                              <span className="text-sm font-medium ml-1">{restaurant.rating}</span>
+                              <span className="text-sm font-medium ml-1">{restaurant.rating.toFixed(1)}</span>
                             </div>
                             <div className="flex items-center gap-1">
                               <Bookmark className="h-4 w-4 text-gray-400" />
@@ -435,9 +450,9 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-[#F5F5F7] pb-16">
       {/* Header */}
-      <header className="bg-[#F5F5F7] border-b border-border px-4 py-3">
+      <header className="bg-[#900000] border-b border-border px-4 py-3">
         <div className="max-w-md mx-auto">
-          <h1 className="text-xl font-bold text-[#8B0000] text-center">わせメシ</h1>
+          <h1 className="text-xl font-bold text-white text-center">わせメシ</h1>
         </div>
       </header>
 
@@ -451,8 +466,8 @@ export default function HomePage() {
               </div>
               <Input
                 type="text"
-                placeholder="店名・料理名で検索"
-                className="pl-10 pr-4 py-3 text-base border-2 border-gray-200 focus:border-[#8B0000] focus:ring-[#8B0000]"
+                placeholder="キーワード・料理名で検索"
+                className="pl-10 pr-4 py-3 text-base border-2 border-gray-200 focus:border-[#8B0000] focus:ring-[#8B0000] bg-white"
               />
             </div>
             <div className="relative">
@@ -496,7 +511,7 @@ export default function HomePage() {
       <div className="px-4 py-1">
         <div className="max-w-md mx-auto">
           <div className="flex items-center justify-between mb-2">
-            <h3 className="text-sm font-medium text-gray-900">条件からさがす</h3>
+            <h3 className="text-sm font-bold text-gray-900">条件からさがす</h3>
             <div className="flex items-center gap-2">
               <div className="relative" ref={summaryRef}>
                 <Button
@@ -506,7 +521,7 @@ export default function HomePage() {
                   className="text-xs px-3 py-1 h-7 relative"
                 >
                   <span className="relative inline-flex">
-                    <Filter className="h-3.5 w-3.5 mr-1 text-gray-700" />
+                    <SlidersHorizontal className="h-3.5 w-3.5 mr-1 text-gray-700" />
                     {appliedCount > 0 && (
                       <span className="absolute -top-0.5 -right-0.5 inline-flex items-center justify-center rounded-full bg-[#8B0000] text-white text-[9px] leading-none h-3 min-w-3">
                         {appliedCount}
@@ -629,12 +644,12 @@ export default function HomePage() {
                   }
                 >
                   <Card
-                    className="hover:shadow-md transition-shadow cursor-pointer border-2 hover:border-[#8B0000] leading-[0rem] py-[px]"
+                    className="hover:shadow-md transition-shadow cursor-pointer border-2 hover:border-[#8B0000] leading-[0rem] py-[px] rounded-full"
                     onClick={category.onClick}
                   >
                     <CardContent className="p-1 text-center">
                       <Icon className="h-3 w-3 mx-auto mb-0.5 text-[#8B0000]" />
-                      <span className="text-xs font-medium text-gray-700 leading-4">{category.label}</span>
+                      <span className="text-xs font-bold text-gray-700 leading-4">{category.label}</span>
                     </CardContent>
                   </Card>
 
@@ -728,7 +743,7 @@ export default function HomePage() {
                     variant="default"
                     size="sm"
                     onClick={handleMainGenreClick}
-                    className="text-xs px-3 py-1 h-6 whitespace-nowrap bg-[#8B0000] text-white hover:bg-[#8B0000]/90"
+                    className="text-xs px-3 py-1 h-6 whitespace-nowrap bg-[#8B0000] text-white hover:bg-[#8B0000]/90 rounded-full"
                   >
                     {selectedGenre}
                   </Button>
@@ -738,7 +753,7 @@ export default function HomePage() {
                       variant={selectedSubGenre === subGenre ? "default" : "outline"}
                       size="sm"
                       onClick={() => handleSubGenreSelect(subGenre)}
-                      className={`text-xs px-3 py-1 h-6 whitespace-nowrap ${
+                      className={`text-xs px-3 py-1 h-6 whitespace-nowrap rounded-full ${
                         selectedSubGenre === subGenre
                           ? "bg-[#8B0000] text-white hover:bg-[#8B0000]/90"
                           : "hover:border-[#8B0000] hover:text-[#8B0000] bg-transparent"
@@ -758,9 +773,51 @@ export default function HomePage() {
 
       <div className="px-4 py-1">
         <div className="max-w-md mx-auto">
-          <h3 className="text-base font-medium text-gray-900 mb-2">お店一覧</h3>
+          <div className="flex justify-between items-center mb-2">
+            <h3 className="text-sm font-bold text-gray-900">お店一覧</h3>
+            <div className="relative" ref={sortRef}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowSortDropdown(!showSortDropdown)}
+                className="text-xs px-3 py-1 h-7"
+              >
+                <ArrowUpDown className="h-3.5 w-3.5 mr-1 text-gray-700" />
+                {sortBy === "distance" ? "近い順" : "評価の高い順"}
+                <ChevronDown className={`h-3 w-3 ml-1 transition-transform ${showSortDropdown ? "rotate-180" : ""}`} />
+              </Button>
+              {showSortDropdown && (
+                <div className="absolute right-0 mt-1 w-32 bg-white border border-gray-200 rounded-lg shadow-lg z-20">
+                  <div className="py-1">
+                    <button
+                      onClick={() => {
+                        setSortBy("distance")
+                        setShowSortDropdown(false)
+                      }}
+                      className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-50 ${
+                        sortBy === "distance" ? "text-[#8B0000]" : "text-gray-700"
+                      }`}
+                    >
+                      近い順
+                    </button>
+                    <button
+                      onClick={() => {
+                        setSortBy("rating")
+                        setShowSortDropdown(false)
+                      }}
+                      className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-50 ${
+                        sortBy === "rating" ? "text-[#8B0000]" : "text-gray-700"
+                      }`}
+                    >
+                      評価の高い順
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
           <div className="space-y-4">
-            {filteredRestaurants.map((restaurant) => (
+            {sortedRestaurants.map((restaurant) => (
               <Link key={restaurant.id} href={`/restaurants/${restaurant.id}`}>
                 <Card className="hover:shadow-md transition-shadow cursor-pointer leading-7 py-0 px-0">
                   <CardContent className="p-4">
@@ -794,19 +851,19 @@ export default function HomePage() {
 
                         <div className="space-y-1">
                           {/* 2nd line: rating (with reviews) + distance/time */}
-                          <div className="flex items-baseline gap-x-2 leading-tight">
-                            <div className="flex items-center gap-1.5 text-gray-800 flex-shrink-0 text-sm">
+                          <div className="flex items-baseline gap-x-1 leading-tight">
+                            <div className="flex items-center gap-1.5 text-gray-800 flex-shrink-0 text-xs">
                               <Star className="h-4 w-4 text-yellow-400 fill-current flex-none" />
-                              <span className="font-medium">{`${restaurant.rating}（${restaurant.bookmarks}件）`}</span>
+                              <span className="font-medium">{`${restaurant.rating.toFixed(1)}（${restaurant.bookmarks}件）`}</span>
                             </div>
-                            <div className="flex items-center gap-1 text-gray-600 truncate text-xs">
+                            <div className="flex items-center gap-1 text-gray-600 truncate text-[11px]">
                               <MapPin className="h-3 w-3 flex-shrink-0" />
                               <span className="truncate">{`${restaurant.distance}m（徒歩${restaurant.walkTime}分）`}</span>
                             </div>
                           </div>
 
                           {/* 3rd line: budgets (existing icons/values) */}
-                          <div className="flex items-center gap-x-2 text-xs">
+                          <div className="flex items-center gap-x-2 text-[11px]">
                             <div className="flex items-center gap-1 text-gray-600">
                               <SunIcon className="h-3 w-3 flex-shrink-0" />
                               <span className="truncate">
@@ -821,7 +878,7 @@ export default function HomePage() {
                             </div>
                           </div>
                           {/* 4th line: genre */}
-                          <div className="text-gray-700 flex items-center gap-1 text-xs">
+                          <div className="text-gray-700 flex items-center gap-1 text-[11px]">
                             <Utensils className="h-3 w-3 text-gray-600" />
                             <span className="truncate">{restaurant.genre}</span>
                           </div>
@@ -836,5 +893,5 @@ export default function HomePage() {
         </div>
       </div>
     </div>
-  )
+  );
 }
