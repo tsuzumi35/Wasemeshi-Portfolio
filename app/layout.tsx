@@ -5,6 +5,7 @@ import { Analytics } from "@vercel/analytics/next"
 import { Suspense } from "react"
 import { TabBar } from "@/components/tab-bar"
 import "./globals.css"
+import Script from "next/script"
 
 const notoSansJp = Noto_Sans_JP({
   subsets: ["latin"],
@@ -30,6 +31,10 @@ export default function RootLayout({
           <main className="flex-1 pb-16">{children}</main>
           <TabBar />
         </div>
+        <Script
+          src={`https://maps.googleapis.com/maps/api/js?key=${process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY}&libraries=routes&language=ja`}
+          strategy="beforeInteractive"
+        />
         <Suspense fallback={null} />
         <Analytics />
       </body>

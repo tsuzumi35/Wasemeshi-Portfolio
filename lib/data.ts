@@ -1,6 +1,7 @@
 export type Restaurant = {
   id: number
   name: string
+  address: string
   genre: string
   distance: number
   walkTime: number
@@ -18,6 +19,7 @@ export const sampleRestaurants: Restaurant[] = [
   {
     id: 1,
     name: "らーめん太郎",
+    address: "東京都新宿区西早稲田１丁目",
     genre: "麺類",
     distance: 150,
     walkTime: 2,
@@ -33,6 +35,7 @@ export const sampleRestaurants: Restaurant[] = [
   {
     id: 2,
     name: "カフェ・ド・早稲田",
+    address: "東京都新宿区西早稲田２丁目",
     genre: "カフェ",
     distance: 220,
     walkTime: 3,
@@ -48,6 +51,7 @@ export const sampleRestaurants: Restaurant[] = [
   {
     id: 3,
     name: "定食屋まる",
+    address: "東京都新宿区戸塚町１丁目",
     genre: "日本食",
     distance: 380,
     walkTime: 5,
@@ -67,6 +71,7 @@ export const sampleRestaurants: Restaurant[] = [
   {
     id: 4,
     name: "イタリアン・ベラ",
+    address: "東京都新宿区高田馬場１丁目",
     genre: "フレンチ・イタリアン",
     distance: 300,
     walkTime: 4,

@@ -29,6 +29,8 @@ import { SunIcon } from "@/components/icons/SunIcon"
 import { MoonIcon } from "@/components/icons/MoonIcon"
 
 export default function HomePage() {
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null)
+  const [distanceData, setDistanceData] = useState<google.maps.DistanceMatrixResponse | null>(null)
   const [showDetailedSearch, setShowDetailedSearch] = useState(false)
   const [showGenreDropdown, setShowGenreDropdown] = useState(false)
   const [showAreaDropdown, setShowAreaDropdown] = useState(false)
@@ -39,7 +41,6 @@ export default function HomePage() {
   const [selectedArea, setSelectedArea] = useState<string | null>(null)
   const [bookmarkedIds, setBookmarkedIds] = useState<number[]>([])
   const [showBookmarksPage, setShowBookmarksPage] = useState(false)
-  const [showContactPage, setShowContactPage] = useState(false)
   const [budgetType, setBudgetType] = useState<"lunch" | "dinner">("lunch")
   const [selectedConditions, setSelectedConditions] = useState<string[]>([])
   const [selectedBudget, setSelectedBudget] = useState<{
@@ -58,6 +59,47 @@ export default function HomePage() {
   const [sortBy, setSortBy] = useState<"distance" | "rating">("distance")
   const [showSortDropdown, setShowSortDropdown] = useState(false)
   const sortRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    // Get user's current location
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          setUserLocation({
+            lat: position.coords.latitude,
+            lng: position.coords.longitude,
+          })
+        },
+        (error) => {
+          console.error("Error getting user location:", error)
+          // Fallback or error handling
+        },
+      )
+    }
+  }, [])
+
+  useEffect(() => {
+    if (userLocation && window.google) {
+      const service = new google.maps.DistanceMatrixService()
+      const destinations = sampleRestaurants.map((r) => r.address)
+
+      service.getDistanceMatrix(
+        {
+          origins: [userLocation],
+          destinations: destinations,
+          travelMode: google.maps.TravelMode.WALKING,
+          unitSystem: google.maps.UnitSystem.METRIC,
+        },
+        (response, status) => {
+          if (status === "OK" && response) {
+            setDistanceData(response)
+          } else {
+            console.error("Distance Matrix request failed due to " + status)
+          }
+        },
+      )
+    }
+  }, [userLocation])
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -253,12 +295,6 @@ export default function HomePage() {
 
   const bookmarkedRestaurants = sampleRestaurants.filter((r) => bookmarkedIds.includes(r.id))
 
-  const handleContactSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    alert("お問い合わせありがとうございます。")
-    setShowContactPage(false)
-  }
-
   const handleClearAll = () => {
     setSelectedGenre(null)
     setSelectedSubGenre(null)
@@ -281,60 +317,6 @@ export default function HomePage() {
     count += selectedConditions.length
     return count
   })()
-
-  if (showContactPage) {
-    return (
-      <div className="min-h-screen bg-[#F5F5F7] pb-16">
-        <header className="bg-[#F5F5F7] border-b border-border px-4 py-3 sticky top-0 z-10">
-          <div className="max-w-md mx-auto flex items-center">
-            <Button variant="ghost" size="sm" onClick={() => setShowContactPage(false)} className="mr-2 -ml-2">
-              <ChevronLeft className="h-6 w-6" />
-            </Button>
-            <h1 className="text-xl font-bold text-center flex-1 mr-8">お問い合わせ</h1>
-          </div>
-        </header>
-        <div className="px-4 py-4">
-          <div className="max-w-md mx-auto">
-            <form onSubmit={handleContactSubmit} className="space-y-6">
-              <div>
-                <label htmlFor="contact-type" className="block text-sm font-medium text-gray-700 mb-1">
-                  お問い合わせ種別
-                </label>
-                <Select>
-                  <SelectTrigger id="contact-type">
-                    <SelectValue placeholder="選択してください" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="bug">不具合の報告</SelectItem>
-                    <SelectItem value="feature">機能のリクエスト</SelectItem>
-                    <SelectItem value="info">掲載情報について</SelectItem>
-                    <SelectItem value="other">その他</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
-                  メールアドレス
-                </label>
-                <Input id="email" type="email" placeholder="your@email.com" required />
-              </div>
-              <div>
-                <label htmlFor="message" className="block text-sm font-medium text-gray-700 mb-1">
-                  お問い合わせ内容
-                </label>
-                <Textarea id="message" placeholder="こちらにお問い合わせ内容をご記入ください。" rows={6} required />
-              </div>
-              <div>
-                <Button type="submit" className="w-full bg-[#8B0000] hover:bg-[#8B0000]/90">
-                  送信する
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      </div>
-    )
-  }
 
   if (showBookmarksPage) {
     return (
@@ -490,15 +472,6 @@ export default function HomePage() {
                       }}
                     >
                       ブックマーク一覧
-                    </div>
-                    <div
-                      className="px-4 py-2 text-sm cursor-pointer hover:bg-gray-50"
-                      onClick={() => {
-                        setShowContactPage(true)
-                        setShowMenuDropdown(false)
-                      }}
-                    >
-                      お問い合わせ
                     </div>
                   </div>
                 </div>
@@ -817,7 +790,7 @@ export default function HomePage() {
             </div>
           </div>
           <div className="space-y-4">
-            {sortedRestaurants.map((restaurant) => (
+            {sortedRestaurants.map((restaurant, index) => (
               <Link key={restaurant.id} href={`/restaurants/${restaurant.id}`}>
                 <Card className="hover:shadow-md transition-shadow cursor-pointer leading-7 py-0 px-0">
                   <CardContent className="p-4">
@@ -858,7 +831,11 @@ export default function HomePage() {
                             </div>
                             <div className="flex items-center gap-1 text-gray-600 truncate text-[11px]">
                               <MapPin className="h-3 w-3 flex-shrink-0" />
-                              <span className="truncate">{`${restaurant.distance}m（徒歩${restaurant.walkTime}分）`}</span>
+                              <span className="truncate">
+                                {distanceData && distanceData.rows[0].elements[index]
+                                  ? `${distanceData.rows[0].elements[index].distance.text}（徒歩${distanceData.rows[0].elements[index].duration.text}）`
+                                  : `${restaurant.distance}m（徒歩${restaurant.walkTime}分）`}
+                              </span>
                             </div>
                           </div>
 
