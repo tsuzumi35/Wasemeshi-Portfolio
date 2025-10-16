@@ -22,13 +22,15 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import Link from "next/link"
-import { sampleRestaurants } from "@/lib/data"
+import { getRestaurants } from "@/lib/data"
+import { Restaurant } from "@/lib/types"
 import { useState, useEffect, useRef } from "react"
 import { Check, Filter } from "lucide-react"
 import { SunIcon } from "@/components/icons/SunIcon"
 import { MoonIcon } from "@/components/icons/MoonIcon"
 
 export default function HomePage() {
+  const [restaurants, setRestaurants] = useState<Restaurant[]>([])
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null)
   const [distanceData, setDistanceData] = useState<google.maps.DistanceMatrixResponse | null>(null)
   const [showDetailedSearch, setShowDetailedSearch] = useState(false)
@@ -39,7 +41,7 @@ export default function HomePage() {
   const [selectedGenre, setSelectedGenre] = useState<string | null>(null)
   const [selectedSubGenre, setSelectedSubGenre] = useState<string | null>(null)
   const [selectedArea, setSelectedArea] = useState<string | null>(null)
-  const [bookmarkedIds, setBookmarkedIds] = useState<number[]>([])
+  const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([])
   const [showBookmarksPage, setShowBookmarksPage] = useState(false)
   const [budgetType, setBudgetType] = useState<"lunch" | "dinner">("lunch")
   const [selectedConditions, setSelectedConditions] = useState<string[]>([])
@@ -61,6 +63,14 @@ export default function HomePage() {
   const sortRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
+    const fetchRestaurants = async () => {
+      const fetchedRestaurants = await getRestaurants();
+      setRestaurants(fetchedRestaurants);
+    };
+    fetchRestaurants();
+  }, []);
+
+  useEffect(() => {
     // Get user's current location
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
@@ -79,9 +89,9 @@ export default function HomePage() {
   }, [])
 
   useEffect(() => {
-    if (userLocation && window.google) {
+    if (userLocation && window.google && restaurants.length > 0) {
       const service = new google.maps.DistanceMatrixService()
-      const destinations = sampleRestaurants.map((r) => r.address)
+      const destinations = restaurants.map((r) => r.area) // Assuming area can be used for distance calculation
 
       service.getDistanceMatrix(
         {
@@ -99,7 +109,7 @@ export default function HomePage() {
         },
       )
     }
-  }, [userLocation])
+  }, [userLocation, restaurants])
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -190,45 +200,45 @@ export default function HomePage() {
   ]
 
   const specialConditions = [
-    { id: "charging", label: "充電可能", icon: Zap },
+    { id: "powerOutlet", label: "充電可能", icon: Zap },
     { id: "takeout", label: "テイクアウトあり", icon: ShoppingBag },
-    { id: "wifi", label: "無料Wi-Fiあり", icon: Wifi },
+    { id: "freeWifi", label: "無料Wi-Fiあり", icon: Wifi },
   ]
 
-  const filteredRestaurants = sampleRestaurants.filter((restaurant) => {
+  const filteredRestaurants = restaurants.filter((restaurant) => {
     // Genre filter
-    if (selectedGenre && restaurant.genre !== selectedGenre) {
+    if (selectedGenre && restaurant.mainGenre !== selectedGenre) {
       return false
     }
 
     // Sub-genre filter
-    if (selectedSubGenre && (!restaurant.subGenres || !restaurant.subGenres.includes(selectedSubGenre))) {
+    if (selectedSubGenre && restaurant.subGenre !== selectedSubGenre) {
       return false
     }
 
     // Lunch budget filter
     const lunchMin = selectedBudget.lunch.min ? parseInt(selectedBudget.lunch.min, 10) : null
     const lunchMax = selectedBudget.lunch.max ? parseInt(selectedBudget.lunch.max, 10) : null
-    if (lunchMin !== null && restaurant.lunch.max < lunchMin) {
+    if (lunchMin !== null && restaurant.lunchMaxPrice && restaurant.lunchMaxPrice < lunchMin) {
       return false
     }
-    if (lunchMax !== null && restaurant.lunch.min > lunchMax) {
+    if (lunchMax !== null && restaurant.lunchMinPrice && restaurant.lunchMinPrice > lunchMax) {
       return false
     }
 
     // Dinner budget filter
     const dinnerMin = selectedBudget.dinner.min ? parseInt(selectedBudget.dinner.min, 10) : null
     const dinnerMax = selectedBudget.dinner.max ? parseInt(selectedBudget.dinner.max, 10) : null
-    if (dinnerMin !== null && restaurant.dinner.max < dinnerMin) {
+    if (dinnerMin !== null && restaurant.dinnerMaxPrice && restaurant.dinnerMaxPrice < dinnerMin) {
       return false
     }
-    if (dinnerMax !== null && restaurant.dinner.min > dinnerMax) {
+    if (dinnerMax !== null && restaurant.dinnerMinPrice && restaurant.dinnerMinPrice > dinnerMax) {
       return false
     }
 
     // Conditions filter
     if (selectedConditions.length > 0) {
-      if (!selectedConditions.every((cond) => restaurant.conditions?.includes(cond))) {
+      if (!selectedConditions.every((cond) => (restaurant as any)[cond])) {
         return false
       }
     }
@@ -237,13 +247,13 @@ export default function HomePage() {
   })
 
   const sortedRestaurants = [...filteredRestaurants].sort((a, b) => {
-    if (sortBy === "rating") {
-      return b.rating - a.rating
-    }
-    return a.distance - b.distance
+    // This is a placeholder for sorting.
+    // You might need a more sophisticated way to handle distance sorting
+    // as the distance matrix is async.
+    return 0;
   })
 
-  const handleToggleBookmark = (e: React.MouseEvent, restaurantId: number) => {
+  const handleToggleBookmark = (e: React.MouseEvent, restaurantId: string) => {
     e.stopPropagation()
     e.preventDefault()
     setBookmarkedIds((prev) =>
@@ -293,7 +303,7 @@ export default function HomePage() {
     setSelectedSubGenre(null)
   }
 
-  const bookmarkedRestaurants = sampleRestaurants.filter((r) => bookmarkedIds.includes(r.id))
+  const bookmarkedRestaurants = restaurants.filter((r) => bookmarkedIds.includes(r.id))
 
   const handleClearAll = () => {
     setSelectedGenre(null)
@@ -334,14 +344,14 @@ export default function HomePage() {
             {bookmarkedRestaurants.length > 0 ? (
               <div className="space-y-4">
                 {bookmarkedRestaurants.map((restaurant) => (
-                  <Link key={restaurant.id} href={`/restaurants/${restaurant.id}`}>
+                  <Link key={restaurant.id} href={`/restaurants/${restaurant.slug}`}>
                     <Card className="hover:shadow-md transition-shadow cursor-pointer leading-7 py-0 px-0">
                       <CardContent className="p-4">
                         <div className="flex items-start justify-between mb-2">
                           <div>
                             <h4 className="font-bold text-gray-900 text-base mb-1">{restaurant.name}</h4>
                             <div className="text-sm text-gray-600">
-                              現在地から250m（3分）
+                              {/* Distance placeholder */}
                             </div>
                           </div>
                           <Button
@@ -359,58 +369,49 @@ export default function HomePage() {
                         </div>
 
                         <div className="grid grid-cols-3 gap-1 mb-3">
-                          {restaurant.images.map((image, index) => (
-                            <div key={index} className="aspect-square bg-gray-200 overflow-hidden">
-                              <img
-                                src={image || "/placeholder.svg"}
-                                alt={`${restaurant.name} ${index + 1}`}
-                                className="w-full h-full object-cover"
-                              />
-                            </div>
-                          ))}
+                          {/* Placeholder for images */}
+                          <div className="aspect-square bg-gray-200 overflow-hidden">
+                            <img
+                              src={restaurant.imageUrl || "/placeholder.svg"}
+                              alt={`${restaurant.name}`}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
                         </div>
 
                         <div className="space-y-2">
                           <div className="flex items-center gap-4">
                             <div className="flex items-center gap-1">
-                              {[...Array(5)].map((_, i) => (
-                                <Star
-                                  key={i}
-                                  className={`h-4 w-4 ${
-                                    i < Math.floor(restaurant.rating) ? "text-yellow-400 fill-current" : "text-gray-300"
-                                  }`}
-                                />
-                              ))}
-                              <span className="text-sm font-medium ml-1">{restaurant.rating.toFixed(1)}</span>
+                              {/* Rating placeholder */}
                             </div>
                             <div className="flex items-center gap-1">
                               <Bookmark className="h-4 w-4 text-gray-400" />
-                              <span className="text-sm text-gray-600">{restaurant.bookmarks}</span>
+                              {/* <span className="text-sm text-gray-600">{restaurant.bookmarks}</span> */}
                             </div>
                           </div>
 
                           <div className="flex items-center gap-1">
                             <Utensils className="h-4 w-4 text-gray-600" />
-                            <span className="text-sm text-gray-600">{restaurant.genre}</span>
+                            <span className="text-sm text-gray-600">{restaurant.mainGenre}</span>
                           </div>
 
                             <div className="text-sm">
                               <SunIcon className="h-4 w-4 inline-block mr-1" />
                               <span className="text-gray-600">
-                                {restaurant.lunch.min.toLocaleString()}〜{restaurant.lunch.max.toLocaleString()}円
+                                {restaurant.lunchMinPrice?.toLocaleString()}〜{restaurant.lunchMaxPrice?.toLocaleString()}円
                               </span>
                             </div>
                             <div className="text-sm">
                               <MoonIcon className="h-4 w-4 inline-block mr-1" />
                               <span className="text-gray-600">
-                                {restaurant.dinner.min.toLocaleString()}〜
-                                {restaurant.dinner.max.toLocaleString()}円
+                                {restaurant.dinnerMinPrice?.toLocaleString()}〜
+                                {restaurant.dinnerMaxPrice?.toLocaleString()}円
                               </span>
                             </div>
 
                           <div className="text-sm">
                             <span className="font-medium">定休日：</span>
-                            <span className="text-gray-600">{restaurant.closedDay}</span>
+                            <span className="text-gray-600">{restaurant.regularHoliday}</span>
                           </div>
                         </div>
                       </CardContent>
@@ -791,14 +792,14 @@ export default function HomePage() {
           </div>
           <div className="space-y-4">
             {sortedRestaurants.map((restaurant, index) => (
-              <Link key={restaurant.id} href={`/restaurants/${restaurant.id}`}>
+              <Link key={restaurant.id} href={`/restaurants/${restaurant.slug}`}>
                 <Card className="hover:shadow-md transition-shadow cursor-pointer leading-7 py-0 px-0">
                   <CardContent className="p-4">
                     <div className="grid grid-cols-[7rem_1fr] gap-3">
                       {/* Image */}
                       <div className="flex-shrink-0 w-28 h-28 rounded-md overflow-hidden bg-gray-200">
                         <img
-                          src={restaurant.images[0] || "/placeholder.svg"}
+                          src={restaurant.imageUrl || "/placeholder.svg"}
                           alt={`${restaurant.name}`}
                           className="w-full h-full object-cover"
                         />
@@ -827,14 +828,14 @@ export default function HomePage() {
                           <div className="flex items-baseline gap-x-1 leading-tight">
                             <div className="flex items-center gap-1.5 text-gray-800 flex-shrink-0 text-xs">
                               <Star className="h-4 w-4 text-yellow-400 fill-current flex-none" />
-                              <span className="font-medium">{`${restaurant.rating.toFixed(1)}（${restaurant.bookmarks}件）`}</span>
+                              {/* Rating placeholder */}
                             </div>
                             <div className="flex items-center gap-1 text-gray-600 truncate text-[11px]">
                               <MapPin className="h-3 w-3 flex-shrink-0" />
                               <span className="truncate">
                                 {distanceData && distanceData.rows[0].elements[index]
                                   ? `${distanceData.rows[0].elements[index].distance.text}（徒歩${distanceData.rows[0].elements[index].duration.text}）`
-                                  : `${restaurant.distance}m（徒歩${restaurant.walkTime}分）`}
+                                  : `${restaurant.area}`}
                               </span>
                             </div>
                           </div>
@@ -844,20 +845,20 @@ export default function HomePage() {
                             <div className="flex items-center gap-1 text-gray-600">
                               <SunIcon className="h-3 w-3 flex-shrink-0" />
                               <span className="truncate">
-                                {restaurant.lunch.min.toLocaleString()}〜{restaurant.lunch.max.toLocaleString()}円
+                                {restaurant.lunchMinPrice?.toLocaleString()}〜{restaurant.lunchMaxPrice?.toLocaleString()}円
                               </span>
                             </div>
                             <div className="flex items-center gap-1 text-gray-600">
                               <MoonIcon className="h-3 w-3 flex-shrink-0" />
                               <span className="truncate">
-                                {restaurant.dinner.min.toLocaleString()}〜{restaurant.dinner.max.toLocaleString()}円
+                                {restaurant.dinnerMinPrice?.toLocaleString()}〜{restaurant.dinnerMaxPrice?.toLocaleString()}円
                               </span>
                             </div>
                           </div>
                           {/* 4th line: genre */}
                           <div className="text-gray-700 flex items-center gap-1 text-[11px]">
                             <Utensils className="h-3 w-3 text-gray-600" />
-                            <span className="truncate">{restaurant.genre}</span>
+                            <span className="truncate">{restaurant.mainGenre}</span>
                           </div>
                         </div>
                       </div>
