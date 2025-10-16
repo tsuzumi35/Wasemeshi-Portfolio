@@ -91,7 +91,7 @@ export default function HomePage() {
   useEffect(() => {
     if (userLocation && window.google && restaurants.length > 0) {
       const service = new google.maps.DistanceMatrixService()
-      const destinations = restaurants.map((r) => r.area) // Assuming area can be used for distance calculation
+      const destinations = restaurants.map((r) => r.area).filter((a): a is string => !!a); // Assuming area can be used for distance calculation
 
       service.getDistanceMatrix(
         {
@@ -201,18 +201,23 @@ export default function HomePage() {
 
   const specialConditions = [
     { id: "powerOutlet", label: "充電可能", icon: Zap },
-    { id: "takeout", label: "テイクアウトあり", icon: ShoppingBag },
-    { id: "freeWifi", label: "無料Wi-Fiあり", icon: Wifi },
+    { id: "nas_takeout", label: "テイクアウトあり", icon: ShoppingBag },
+    { id: "has_wifi", label: "無料Wi-Fiあり", icon: Wifi },
   ]
 
   const filteredRestaurants = restaurants.filter((restaurant) => {
     // Genre filter
-    if (selectedGenre && restaurant.mainGenre !== selectedGenre) {
+    if (selectedGenre && restaurant.genreMain !== selectedGenre) {
       return false
     }
 
     // Sub-genre filter
-    if (selectedSubGenre && restaurant.subGenre !== selectedSubGenre) {
+    if (selectedSubGenre && restaurant.genreSub !== selectedSubGenre) {
+      return false
+    }
+
+    // Area filter
+    if (selectedArea && restaurant.area !== selectedArea) {
       return false
     }
 
@@ -269,7 +274,7 @@ export default function HomePage() {
       setSelectedGenre(genre)
       setSelectedSubGenre(null)
     }
-    setShowGenreDropdown(false)
+    // setShowGenreDropdown(false)
   }
 
   const handleSubGenreSelect = (subGenre: string) => {
@@ -392,26 +397,25 @@ export default function HomePage() {
 
                           <div className="flex items-center gap-1">
                             <Utensils className="h-4 w-4 text-gray-600" />
-                            <span className="text-sm text-gray-600">{restaurant.mainGenre}</span>
+                            <span className="text-sm text-gray-600">{restaurant.genreMain}</span>
                           </div>
 
                             <div className="text-sm">
                               <SunIcon className="h-4 w-4 inline-block mr-1" />
                               <span className="text-gray-600">
-                                {restaurant.lunchMinPrice?.toLocaleString()}〜{restaurant.lunchMaxPrice?.toLocaleString()}円
+                                {restaurant.priceRangeLunchStr}
                               </span>
                             </div>
                             <div className="text-sm">
                               <MoonIcon className="h-4 w-4 inline-block mr-1" />
                               <span className="text-gray-600">
-                                {restaurant.dinnerMinPrice?.toLocaleString()}〜
-                                {restaurant.dinnerMaxPrice?.toLocaleString()}円
+                                {restaurant.priceRangeNightStr}
                               </span>
                             </div>
 
                           <div className="text-sm">
                             <span className="font-medium">定休日：</span>
-                            <span className="text-gray-600">{restaurant.regularHoliday}</span>
+                            <span className="text-gray-600">{restaurant.holiday}</span>
                           </div>
                         </div>
                       </CardContent>
@@ -824,21 +828,22 @@ export default function HomePage() {
                         </div>
 
                         <div className="space-y-1">
-                          {/* 2nd line: rating (with reviews) + distance/time */}
-                          <div className="flex items-baseline gap-x-1 leading-tight">
-                            <div className="flex items-center gap-1.5 text-gray-800 flex-shrink-0 text-xs">
-                              <Star className="h-4 w-4 text-yellow-400 fill-current flex-none" />
-                              {/* Rating placeholder */}
+                            <div className="flex items-baseline gap-x-1 leading-tight">
+                              <div className="flex items-center gap-1.5 text-gray-800 flex-shrink-0 text-xs">
+                                <Star className="h-4 w-4 text-yellow-400 fill-current flex-none" />
+                                <span>{restaurant.rating ?? "0.0"}</span>
+                              </div>
+                              <div className="flex items-center gap-1 text-gray-600 truncate text-[11px]">
+                                <MapPin className="h-3 w-3 flex-shrink-0" />
+                                <span className="truncate">
+                                  {distanceData &&
+                                  distanceData.rows[0].elements[index] &&
+                                  distanceData.rows[0].elements[index].status === "OK"
+                                    ? `${distanceData.rows[0].elements[index].distance.text}（徒歩${distanceData.rows[0].elements[index].duration.text}）`
+                                    : ""}
+                                </span>
+                              </div>
                             </div>
-                            <div className="flex items-center gap-1 text-gray-600 truncate text-[11px]">
-                              <MapPin className="h-3 w-3 flex-shrink-0" />
-                              <span className="truncate">
-                                {distanceData && distanceData.rows[0].elements[index]
-                                  ? `${distanceData.rows[0].elements[index].distance.text}（徒歩${distanceData.rows[0].elements[index].duration.text}）`
-                                  : `${restaurant.area}`}
-                              </span>
-                            </div>
-                          </div>
 
                           {/* 3rd line: budgets (existing icons/values) */}
                           <div className="flex items-center gap-x-2 text-[11px]">
@@ -858,7 +863,7 @@ export default function HomePage() {
                           {/* 4th line: genre */}
                           <div className="text-gray-700 flex items-center gap-1 text-[11px]">
                             <Utensils className="h-3 w-3 text-gray-600" />
-                            <span className="truncate">{restaurant.mainGenre}</span>
+                            <span className="truncate">{restaurant.genreMain}</span>
                           </div>
                         </div>
                       </div>

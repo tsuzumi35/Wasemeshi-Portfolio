@@ -1,19 +1,22 @@
 export interface Restaurant {
   id: string;
   name: string;
-  mainGenre: string;
-  subGenre: string;
-  area: string;
-  lunchMinPrice?: number;
+  area?: string;
+  businessHours?: string;
+  genreMain?: string;
+  genreSub?: string;
+  hasOutlet?: boolean;
+  hasTakeout?: boolean;
+  hasWifi?: boolean;
+  holiday?: string;
+  paymentMethods?: string[];
   lunchMaxPrice?: number;
-  dinnerMinPrice?: number;
   dinnerMaxPrice?: number;
-  businessHours: string;
-  regularHoliday: string;
-  paymentMethods: string[];
-  powerOutlet: boolean;
-  takeout: boolean;
-  freeWifi: boolean;
-  slug: string;
-  imageUrl?: string; // 画像URL用のフィールドを追加
+  lunchMinPrice?: number;
+  dinnerMinPrice?: number;
+  priceRangeLunchStr?: string;
+  priceRangeNightStr?: string;
+  slug?: string;
+  imageUrl?: string;
+  rating?: number;
 }
