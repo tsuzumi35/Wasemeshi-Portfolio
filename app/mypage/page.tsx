@@ -4,8 +4,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Edit2, QrCode, ScrollText, Heart, Trophy, Settings, LifeBuoy, X, Briefcase, MoreVertical, FileText, Shield } from "lucide-react"
-import React, { useState } from "react"
+import { Edit2, QrCode, ScrollText, Heart, Trophy, Settings, LifeBuoy, X, Briefcase, MoreVertical, FileText, Shield, MapPin, Star, Bookmark } from "lucide-react"
+import React, { useState, useEffect } from "react"
+import { useBookmarks } from "@/lib/bookmark-context"
+import Link from "next/link"
+import { getRestaurants } from "@/lib/data"
+import { Restaurant } from "@/lib/types"
+import { SunIcon } from "@/components/icons/SunIcon"
+import { MoonIcon } from "@/components/icons/MoonIcon"
 
 // --- 型定義 ---
 type StoreHistory = {
@@ -72,6 +78,63 @@ export default function MyPage() {
   const [isContactModalOpen, setIsContactModalOpen] = useState(false)
   const [isJobsModalOpen, setIsJobsModalOpen] = useState(false)
   const [isAccountMenuOpen, setAccountMenuOpen] = useState(false);
+  const { bookmarkedIds, isBookmarked, toggleBookmark } = useBookmarks()
+  const [restaurants, setRestaurants] = useState<Restaurant[]>([])
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null)
+  const [distanceData, setDistanceData] = useState<google.maps.DistanceMatrixResponse | null>(null)
+
+  useEffect(() => {
+    const fetchRestaurants = async () => {
+      const fetchedRestaurants = await getRestaurants()
+      setRestaurants(fetchedRestaurants)
+    }
+    fetchRestaurants()
+
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          setUserLocation({
+            lat: position.coords.latitude,
+            lng: position.coords.longitude,
+          })
+        },
+        (error) => {
+          console.error("Error getting user location:", error)
+        },
+      )
+    }
+  }, [])
+
+  const bookmarkedRestaurants = restaurants.filter((r) => isBookmarked(r.id))
+
+  useEffect(() => {
+    if (userLocation && window.google && bookmarkedRestaurants.length > 0) {
+      const service = new google.maps.DistanceMatrixService()
+      const destinations = bookmarkedRestaurants.map((r) => r.area).filter((a): a is string => !!a)
+
+      service.getDistanceMatrix(
+        {
+          origins: [userLocation],
+          destinations: destinations,
+          travelMode: google.maps.TravelMode.WALKING,
+          unitSystem: google.maps.UnitSystem.METRIC,
+        },
+        (response, status) => {
+          if (status === "OK" && response) {
+            setDistanceData(response)
+          } else {
+            console.error("Distance Matrix request failed due to " + status)
+          }
+        },
+      )
+    }
+  }, [userLocation, bookmarkedRestaurants])
+
+  const handleToggleBookmark = (e: React.MouseEvent, restaurantId: string) => {
+    e.stopPropagation()
+    e.preventDefault()
+    toggleBookmark(restaurantId)
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 font-sans">
@@ -126,8 +189,8 @@ export default function MyPage() {
                 <p className="text-xs text-gray-500">総来店数</p>
               </div>
               <div className="p-3 text-center border-l">
-                <p className="font-bold text-lg text-[#8B0000]">{favorites.length}</p>
-                <p className="text-xs text-gray-500">お気に入り</p>
+                <p className="font-bold text-lg text-[#8B0000]">{bookmarkedIds.length}</p>
+                <p className="text-xs text-gray-500">ブックマーク</p>
               </div>
               <div className="p-3 text-center border-l">
                 <p className="font-bold text-lg text-[#8B0000]">{highestRank.title}</p>
@@ -139,7 +202,7 @@ export default function MyPage() {
           <Tabs defaultValue="history" className="w-full">
             <TabsList className="grid w-full grid-cols-3 bg-gray-200">
               <TabsTrigger value="history">来店履歴</TabsTrigger>
-              <TabsTrigger value="favorites">お気に入り</TabsTrigger>
+              <TabsTrigger value="bookmarks">ブックマーク</TabsTrigger>
               <TabsTrigger value="ranks">称号</TabsTrigger>
             </TabsList>
             
@@ -162,21 +225,91 @@ export default function MyPage() {
               </Card>
             </TabsContent>
 
-            <TabsContent value="favorites" className="mt-4">
+            <TabsContent value="bookmarks" className="mt-4">
               <Card>
                 <CardContent className="p-4 space-y-3">
-                  {favorites.map((fav, idx) => (
-                    <li key={idx} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg list-none">
-                      <div>
-                        <p className="font-semibold">{fav.name}</p>
-                        <div className="flex items-center gap-2 text-xs text-gray-500 mt-1">
-                          <Badge variant="secondary">{fav.genre}</Badge>
-                          <span>{fav.area}</span>
-                        </div>
-                      </div>
-                      <Heart className="h-5 w-5 text-red-400 fill-current" />
-                    </li>
-                  ))}
+                  {bookmarkedRestaurants.length > 0 ? (
+                    bookmarkedRestaurants.map((restaurant, index) => (
+                      <Link key={restaurant.id} href={`/restaurants/${restaurant.slug}`}>
+                        <Card className="hover:shadow-md transition-shadow cursor-pointer leading-7 py-0 px-0">
+                          <CardContent className="p-4">
+                            <div className="grid grid-cols-[7rem_1fr] gap-3">
+                              <div className="flex-shrink-0 w-28 h-28 rounded-md overflow-hidden bg-gray-200">
+                                <img
+                                  src={restaurant.imageUrl || "/placeholder.svg"}
+                                  alt={`${restaurant.name}`}
+                                  className="w-full h-full object-cover"
+                                />
+                              </div>
+                              <div className="min-w-0 flex flex-col gap-2 overflow-hidden pb-2">
+                                <div className="flex items-center justify-between">
+                                  <h4 className="font-bold text-gray-900 text-sm truncate pr-2">
+                                    {restaurant.name}
+                                  </h4>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="p-1 h-auto flex-shrink-0"
+                                    onClick={(e) => handleToggleBookmark(e, restaurant.id)}
+                                  >
+                                    <Bookmark
+                                      className={`h-5 w-5 ${
+                                        isBookmarked(restaurant.id)
+                                          ? "text-yellow-400 fill-current"
+                                          : "text-gray-400"
+                                      }`}
+                                    />
+                                  </Button>
+                                </div>
+                                <div className="space-y-1">
+                                  <div className="flex items-baseline gap-x-1 leading-tight">
+                                    <div className="flex items-center gap-1.5 text-gray-800 flex-shrink-0 text-xs">
+                                      <Star className="h-4 w-4 text-yellow-400 fill-current flex-none" />
+                                      <span>{restaurant.rating ?? "0.0"}</span>
+                                    </div>
+                                    <div className="flex items-center gap-1 text-gray-600 truncate text-[11px]">
+                                      <MapPin className="h-3 w-3 flex-shrink-0" />
+                                      <span className="truncate">
+                                        {distanceData &&
+                                        distanceData.rows[0].elements[index] &&
+                                        distanceData.rows[0].elements[index].status === "OK"
+                                          ? `${distanceData.rows[0].elements[index].distance.text}（徒歩${distanceData.rows[0].elements[index].duration.text}）`
+                                          : ""}
+                                      </span>
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-x-2 text-[11px]">
+                                    <div className="flex items-center gap-1 text-gray-600">
+                                      <SunIcon className="h-3 w-3 flex-shrink-0" />
+                                      <span className="truncate">
+                                        {restaurant.lunchMinPrice?.toLocaleString()}〜
+                                        {restaurant.lunchMaxPrice?.toLocaleString()}円
+                                      </span>
+                                    </div>
+                                    <div className="flex items-center gap-1 text-gray-600">
+                                      <MoonIcon className="h-3 w-3 flex-shrink-0" />
+                                      <span className="truncate">
+                                        {restaurant.dinnerMinPrice?.toLocaleString()}〜
+                                        {restaurant.dinnerMaxPrice?.toLocaleString()}円
+                                      </span>
+                                    </div>
+                                  </div>
+                                  <div className="text-gray-700 flex items-center gap-1 text-[11px]">
+                                    <Briefcase className="h-3 w-3 text-gray-600" />
+                                    <span className="truncate">{restaurant.genreMain}</span>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      </Link>
+                    ))
+                  ) : (
+                    <div className="text-center py-10">
+                      <p className="text-gray-500">ブックマークされたお店はありません。</p>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </TabsContent>
