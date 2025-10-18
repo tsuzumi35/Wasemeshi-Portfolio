@@ -12,7 +12,6 @@ import {
   Zap,
   ShoppingBag,
   Menu,
-  ChevronLeft,
   ArrowUpDown,
   SlidersHorizontal,
 } from "lucide-react"
@@ -28,6 +27,7 @@ import { useState, useEffect, useRef } from "react"
 import { Check, Filter } from "lucide-react"
 import { SunIcon } from "@/components/icons/SunIcon"
 import { MoonIcon } from "@/components/icons/MoonIcon"
+import { useBookmarks } from "@/lib/bookmark-context"
 
 export default function HomePage() {
   const [restaurants, setRestaurants] = useState<Restaurant[]>([])
@@ -41,8 +41,7 @@ export default function HomePage() {
   const [selectedGenre, setSelectedGenre] = useState<string | null>(null)
   const [selectedSubGenre, setSelectedSubGenre] = useState<string | null>(null)
   const [selectedArea, setSelectedArea] = useState<string | null>(null)
-  const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([])
-  const [showBookmarksPage, setShowBookmarksPage] = useState(false)
+  const { bookmarkedIds, toggleBookmark, isBookmarked } = useBookmarks()
   const [budgetType, setBudgetType] = useState<"lunch" | "dinner">("lunch")
   const [selectedConditions, setSelectedConditions] = useState<string[]>([])
   const [selectedBudget, setSelectedBudget] = useState<{
@@ -266,9 +265,7 @@ export default function HomePage() {
   const handleToggleBookmark = (e: React.MouseEvent, restaurantId: string) => {
     e.stopPropagation()
     e.preventDefault()
-    setBookmarkedIds((prev) =>
-      prev.includes(restaurantId) ? prev.filter((id) => id !== restaurantId) : [...prev, restaurantId],
-    )
+    toggleBookmark(restaurantId)
   }
 
   const handleGenreSelect = (genre: string) => {
@@ -338,107 +335,6 @@ export default function HomePage() {
     return count
   })()
 
-  if (showBookmarksPage) {
-    return (
-      <div className="min-h-screen bg-[#F5F5F7] pb-16">
-        <header className="bg-[#F5F5F7] border-b border-border px-4 py-3 sticky top-0 z-10">
-          <div className="max-w-md mx-auto flex items-center">
-            <Button variant="ghost" size="sm" onClick={() => setShowBookmarksPage(false)} className="mr-2 -ml-2">
-              <ChevronLeft className="h-6 w-6" />
-            </Button>
-            <h1 className="text-xl font-bold text-center flex-1 mr-8">ブックマーク一覧</h1>
-          </div>
-        </header>
-        <div className="px-4 py-4">
-          <div className="max-w-md mx-auto">
-            {bookmarkedRestaurants.length > 0 ? (
-              <div className="space-y-4">
-                {bookmarkedRestaurants.map((restaurant) => (
-                  <Link key={restaurant.id} href={`/restaurants/${restaurant.slug}`}>
-                    <Card className="hover:shadow-md transition-shadow cursor-pointer leading-7 py-0 px-0">
-                      <CardContent className="p-4">
-                        <div className="flex items-start justify-between mb-2">
-                          <div>
-                            <h4 className="font-bold text-gray-900 text-base mb-1">{restaurant.name}</h4>
-                            <div className="text-sm text-gray-600">
-                              {/* Distance placeholder */}
-                            </div>
-                          </div>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="p-1 h-auto"
-                            onClick={(e) => handleToggleBookmark(e, restaurant.id)}
-                          >
-                            <Bookmark
-                              className={`h-5 w-5 ${
-                                bookmarkedIds.includes(restaurant.id) ? "text-yellow-400 fill-current" : "text-gray-400"
-                              }`}
-                            />
-                          </Button>
-                        </div>
-
-                        <div className="grid grid-cols-3 gap-1 mb-3">
-                          {/* Placeholder for images */}
-                          <div className="aspect-square bg-gray-200 overflow-hidden">
-                            <img
-                              src={restaurant.imageUrl || "/placeholder.svg"}
-                              alt={`${restaurant.name}`}
-                              className="w-full h-full object-cover"
-                            />
-                          </div>
-                        </div>
-
-                        <div className="space-y-2">
-                          <div className="flex items-center gap-4">
-                            <div className="flex items-center gap-1">
-                              {/* Rating placeholder */}
-                            </div>
-                            <div className="flex items-center gap-1">
-                              <Bookmark className="h-4 w-4 text-gray-400" />
-                              {/* <span className="text-sm text-gray-600">{restaurant.bookmarks}</span> */}
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-1">
-                            <Utensils className="h-4 w-4 text-gray-600" />
-                            <span className="text-sm text-gray-600">{restaurant.genreMain}</span>
-                          </div>
-
-                            <div className="text-sm">
-                              <SunIcon className="h-4 w-4 inline-block mr-1" />
-                              <span className="text-gray-600">
-                                {restaurant.priceRangeLunchStr}
-                              </span>
-                            </div>
-                            <div className="text-sm">
-                              <MoonIcon className="h-4 w-4 inline-block mr-1" />
-                              <span className="text-gray-600">
-                                {restaurant.priceRangeNightStr}
-                              </span>
-                            </div>
-
-                          <div className="text-sm">
-                            <span className="font-medium">定休日：</span>
-                            <span className="text-gray-600">{restaurant.holiday}</span>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </Link>
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-10">
-                <p className="text-gray-500">ブックマークされたお店はありません。</p>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-    )
-  }
-
   return (
     <div className="min-h-screen bg-[#F5F5F7] pb-16">
       {/* Header */}
@@ -462,31 +358,15 @@ export default function HomePage() {
                 className="pl-10 pr-4 py-3 text-base border-2 border-gray-200 focus:border-[#8B0000] focus:ring-[#8B0000] bg-white"
               />
             </div>
-            <div className="relative">
+            <Link href="/bookmark">
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setShowMenuDropdown(!showMenuDropdown)}
                 className="px-3 h-auto border-2 border-gray-200 hover:border-[#8B0000] py-2"
               >
-                <Menu className="h-5 w-5 text-gray-600" />
+                <Bookmark className="h-5 w-5 text-gray-600" />
               </Button>
-              {showMenuDropdown && (
-                <div className="absolute top-full right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-20 w-48">
-                  <div className="py-1">
-                    <div
-                      className="px-4 py-2 text-sm cursor-pointer hover:bg-gray-50"
-                      onClick={() => {
-                        setShowBookmarksPage(true)
-                        setShowMenuDropdown(false)
-                      }}
-                    >
-                      ブックマーク一覧
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
+            </Link>
           </div>
         </div>
       </div>
@@ -826,7 +706,7 @@ export default function HomePage() {
                           >
                             <Bookmark
                               className={`h-5 w-5 ${
-                                bookmarkedIds.includes(restaurant.id) ? "text-yellow-400 fill-current" : "text-gray-400"
+                                isBookmarked(restaurant.id) ? "text-yellow-400 fill-current" : "text-gray-400"
                               }`}
                             />
                           </Button>
