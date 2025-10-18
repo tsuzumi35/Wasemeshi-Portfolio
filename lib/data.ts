@@ -19,8 +19,8 @@ export async function getRestaurants(): Promise<Restaurant[]> {
       businessHours: data.businessHours || '',
       holiday: data.holiday || '',
       paymentMethods: data.payment_methods || [],
-      hasOutlet: data.powerOutlet || false,
-      hasTakeout: data.nas_takeout || false,
+      hasOutlet: data.has_outlet || false,
+      hasTakeout: data.has_takeout || false,
       hasWifi: data.has_wifi || false,
       slug: data.slug || '',
       imageUrl: data.imageUrl || '/placeholder.jpg', // プレースホルダー画像

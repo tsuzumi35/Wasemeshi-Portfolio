@@ -200,9 +200,9 @@ export default function HomePage() {
   ]
 
   const specialConditions = [
-    { id: "powerOutlet", label: "充電可能", icon: Zap },
-    { id: "nas_takeout", label: "テイクアウトあり", icon: ShoppingBag },
-    { id: "has_wifi", label: "無料Wi-Fiあり", icon: Wifi },
+    { id: "hasOutlet", label: "充電可能", icon: Zap },
+    { id: "hasTakeout", label: "テイクアウトあり", icon: ShoppingBag },
+    { id: "hasWifi", label: "無料Wi-Fiあり", icon: Wifi },
   ]
 
   const filteredRestaurants = restaurants.filter((restaurant) => {
@@ -243,7 +243,12 @@ export default function HomePage() {
 
     // Conditions filter
     if (selectedConditions.length > 0) {
-      if (!selectedConditions.every((cond) => (restaurant as any)[cond])) {
+      if (
+        !selectedConditions.every((cond) => {
+          const restaurantKey = cond as keyof Restaurant
+          return restaurant[restaurantKey] === true
+        })
+      ) {
         return false
       }
     }

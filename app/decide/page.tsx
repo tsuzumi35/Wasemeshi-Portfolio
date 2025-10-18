@@ -17,6 +17,9 @@ type Restaurant = {
   area: string;
   images: string[];
   lunch: { min: number, max: number };
+  has_outlet: boolean;
+  has_takeout: boolean;
+  has_wifi: boolean;
 };
 
 type Comment = {
@@ -29,11 +32,11 @@ type Comment = {
 
 // --- データ定義 ---
 const restaurants: readonly Restaurant[] = [
-  { id: 1, name: "早稲田ラーメン横丁", genre: "ラーメン", lat: 35.7054, lng: 139.7182, budget: "〜1000円", area: "西早稲田", description: "家系ラーメンの有名店。", images: ["https://placehold.co/80x80/fff0f0/8B0000?text=Ramen"], lunch: { min: 800, max: 1200 } },
-  { id: 2, name: "カフェ・ド・早稲田", genre: "カフェ", lat: 35.7093, lng: 139.7194, budget: "〜1000円", area: "早稲田", description: "落ち着いた雰囲気で勉強にも最適。", images: ["https://placehold.co/80x80/f0f5ff/1E40AF?text=Cafe"], lunch: { min: 900, max: 1500 } },
-  { id: 3, name: "大隈食堂", genre: "定食", lat: 35.7098, lng: 139.7214, budget: "〜1000円", area: "早稲田", description: "早稲田大学構内にある食堂。", images: ["https://placehold.co/80x80/f0fff0/166534?text=Syokudo"], lunch: { min: 500, max: 1000 } },
-  { id: 4, name: "ワセメシカレー", genre: "カレー", lat: 35.7123, lng: 139.7042, budget: "〜1000円", area: "高田馬場", description: "高田馬場の隠れた名店。", images: ["https://placehold.co/80x80/fffbeb/b45309?text=Curry"], lunch: { min: 700, max: 1300 } },
-  { id: 5, name: "うどん処 早稲田", genre: "うどん", lat: 35.7077, lng: 139.7171, budget: "〜1000円", area: "早稲田", description: "コシのある手打ちうどんが自慢。", images: ["https://placehold.co/80x80/faf5ff/5b21b6?text=Udon"], lunch: { min: 600, max: 1100 } },
+  { id: 1, name: "早稲田ラーメン横丁", genre: "ラーメン", lat: 35.7054, lng: 139.7182, budget: "〜1000円", area: "西早稲田", description: "家系ラーメンの有名店。", images: ["https://placehold.co/80x80/fff0f0/8B0000?text=Ramen"], lunch: { min: 800, max: 1200 }, has_outlet: false, has_takeout: true, has_wifi: false },
+  { id: 2, name: "カフェ・ド・早稲田", genre: "カフェ", lat: 35.7093, lng: 139.7194, budget: "〜1000円", area: "早稲田", description: "落ち着いた雰囲気で勉強にも最適。", images: ["https://placehold.co/80x80/f0f5ff/1E40AF?text=Cafe"], lunch: { min: 900, max: 1500 }, has_outlet: true, has_takeout: false, has_wifi: true },
+  { id: 3, name: "大隈食堂", genre: "定食", lat: 35.7098, lng: 139.7214, budget: "〜1000円", area: "早稲田", description: "早稲田大学構内にある食堂。", images: ["https://placehold.co/80x80/f0fff0/166534?text=Syokudo"], lunch: { min: 500, max: 1000 }, has_outlet: false, has_takeout: true, has_wifi: false },
+  { id: 4, name: "ワセメシカレー", genre: "カレー", lat: 35.7123, lng: 139.7042, budget: "〜1000円", area: "高田馬場", description: "高田馬場の隠れた名店。", images: ["https://placehold.co/80x80/fffbeb/b45309?text=Curry"], lunch: { min: 700, max: 1300 }, has_outlet: false, has_takeout: true, has_wifi: false },
+  { id: 5, name: "うどん処 早稲田", genre: "うどん", lat: 35.7077, lng: 139.7171, budget: "〜1000円", area: "早稲田", description: "コシのある手打ちうどんが自慢。", images: ["https://placehold.co/80x80/faf5ff/5b21b6?text=Udon"], lunch: { min: 600, max: 1100 }, has_outlet: false, has_takeout: false, has_wifi: false },
 ];
 
 const genres = Array.from(new Set(restaurants.map(r => r.genre)));
@@ -63,9 +66,16 @@ export default function MapPage() {
   const [selectedGenre, setSelectedGenre] = useState<string | null>(null);
   const [selectedArea, setSelectedArea] = useState<string | null>(null);
   const [selectedBudget, setSelectedBudget] = useState<string | null>(null);
+  const [detailedFilters, setDetailedFilters] = useState({
+    has_outlet: false,
+    has_takeout: false,
+    has_wifi: false,
+  });
   const filterRef = useRef<HTMLDivElement>(null);
 
   const wasedaCenter = { lat: 35.7098, lng: 139.7214 };
+  const [mapCenter, setMapCenter] = useState(wasedaCenter);
+  const [zoom, setZoom] = useState(16);
 
   const { isLoaded } = useJsApiLoader({
     id: "google-map-script",
@@ -128,6 +138,10 @@ export default function MapPage() {
     setActiveFilter(activeFilter === filter ? null : filter);
   };
 
+  const handleDetailedFilterChange = (filter: keyof typeof detailedFilters) => {
+    setDetailedFilters(prev => ({ ...prev, [filter]: !prev[filter] }));
+  };
+
   if (!isLoaded) return <LoadingScreen />;
 
   const filteredRestaurants = restaurants.filter(restaurant =>
@@ -135,8 +149,22 @@ export default function MapPage() {
     restaurant.genre.toLowerCase().includes(searchTerm.toLowerCase())) &&
     (!selectedGenre || restaurant.genre === selectedGenre) &&
     (!selectedArea || restaurant.area === selectedArea) &&
-    (!selectedBudget || restaurant.budget === selectedBudget)
+    (!selectedBudget || restaurant.budget === selectedBudget) &&
+    (!detailedFilters.has_outlet || restaurant.has_outlet) &&
+    (!detailedFilters.has_takeout || restaurant.has_takeout) &&
+    (!detailedFilters.has_wifi || restaurant.has_wifi)
   );
+
+  useEffect(() => {
+    if (filteredRestaurants.length === 1) {
+      const restaurant = filteredRestaurants[0];
+      setMapCenter({ lat: restaurant.lat, lng: restaurant.lng });
+      setZoom(18);
+    } else {
+      setMapCenter(userLocation || wasedaCenter);
+      setZoom(16);
+    }
+  }, [filteredRestaurants, userLocation]);
 
   const restaurantsWithLatestComment = filteredRestaurants.map(restaurant => {
     const latestComment = allComments
@@ -162,10 +190,11 @@ export default function MapPage() {
           <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none"><Search className="h-5 w-5 text-gray-400" /></div>
           <input type="text" placeholder="お店やジャンルを検索" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="w-full pl-12 pr-4 py-3 text-base border-none bg-white rounded-full shadow-lg focus:ring-2 focus:ring-[#8B0000] focus:outline-none"/>
         </div>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-4 gap-2">
             <FilterButton text="ジャンル" onClick={() => handleFilterButtonClick('genre')} isActive={activeFilter === 'genre'} />
             <FilterButton text="予算" onClick={() => handleFilterButtonClick('budget')} isActive={activeFilter === 'budget'} />
             <FilterButton text="エリア" onClick={() => handleFilterButtonClick('area')} isActive={activeFilter === 'area'} />
+            <FilterButton text="詳細条件" onClick={() => handleFilterButtonClick('details')} isActive={activeFilter === 'details'} />
         </div>
         
         {activeFilter && (
@@ -185,6 +214,22 @@ export default function MapPage() {
                         {areas.map(a => <button key={a} onClick={() => { setSelectedArea(a === selectedArea ? null : a); setActiveFilter(null); }} className={`px-3 py-1 text-sm rounded-full ${selectedArea === a ? 'bg-[#8B0000] text-white' : 'bg-gray-200 text-gray-700'}`}>{a}</button>)}
                     </div>
                 )}
+                {activeFilter === 'details' && (
+                    <div className="flex flex-col gap-2">
+                        <label className="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" checked={detailedFilters.has_outlet} onChange={() => handleDetailedFilterChange('has_outlet')} className="form-checkbox h-4 w-4 text-[#8B0000] rounded focus:ring-[#8B0000]" />
+                            <span className="text-sm text-gray-700">充電可能</span>
+                        </label>
+                        <label className="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" checked={detailedFilters.has_takeout} onChange={() => handleDetailedFilterChange('has_takeout')} className="form-checkbox h-4 w-4 text-[#8B0000] rounded focus:ring-[#8B0000]" />
+                            <span className="text-sm text-gray-700">テイクアウトあり</span>
+                        </label>
+                        <label className="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" checked={detailedFilters.has_wifi} onChange={() => handleDetailedFilterChange('has_wifi')} className="form-checkbox h-4 w-4 text-[#8B0000] rounded focus:ring-[#8B0000]" />
+                            <span className="text-sm text-gray-700">無料Wi-Fiあり</span>
+                        </label>
+                    </div>
+                )}
             </div>
         )}
       </div>
@@ -194,7 +239,7 @@ export default function MapPage() {
         <FloatingButton icon={<MessageSquare size={20} />} text="AIチャット" onClick={() => setChatModalOpen(true)} />
       </div>
 
-      <GoogleMap mapContainerStyle={containerStyle} center={userLocation || wasedaCenter} zoom={16} options={mapOptions}>
+      <GoogleMap mapContainerStyle={containerStyle} center={mapCenter} zoom={zoom} options={mapOptions}>
         {userLocation && <Marker position={userLocation} icon={userMarkerIcon} />}
         {restaurantsWithLatestComment.map((r) => <OverlayView key={r.id} position={{ lat: r.lat, lng: r.lng }} mapPaneName={OverlayView.OVERLAY_MOUSE_TARGET} getPixelPositionOffset={(w, h) => ({ x: -(w / 2), y: -h })}><PoplandBubble restaurant={r} onClick={() => handleBubbleClick(r)} /></OverlayView>)}
       </GoogleMap>
@@ -351,7 +396,7 @@ const GlobalStyles = () => (
     .loader { border-top-color: #8B0000; animation: spinner 1.2s linear infinite; }
     @keyframes spinner { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
     .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
-    @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+    @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1, transform: scale(1); } }
     @keyframes gacha-roll {
       0% { transform: translateY(-20px) scale(0.8); opacity: 0; }
       25% { transform: translateY(0) scale(1); opacity: 1; }
