@@ -34,10 +34,6 @@ export default function RootLayout({
             <TabBar />
           </div>
         </BookmarkProvider>
-        <Script
-          src={`https://maps.googleapis.com/maps/api/js?key=${process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY}&libraries=routes&language=ja`}
-          strategy="beforeInteractive"
-        />
         <Suspense fallback={null} />
         <Analytics />
       </body>

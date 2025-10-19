@@ -52,7 +52,7 @@ const mapOptions = {
 };
 
 // --- メインのページコンポーネント ---
-export default function MapPage() {
+function MapContent() {
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [selectedRestaurant, setSelectedRestaurant] = useState<Restaurant | null>(null);
   const [isGachaModalOpen, setGachaModalOpen] = useState(false);
@@ -76,12 +76,6 @@ export default function MapPage() {
   const wasedaCenter = { lat: 35.7098, lng: 139.7214 };
   const [mapCenter, setMapCenter] = useState(wasedaCenter);
   const [zoom, setZoom] = useState(16);
-
-  const { isLoaded } = useJsApiLoader({
-    id: "google-map-script",
-    googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || "",
-    language: "ja"
-  });
 
   useEffect(() => {
     navigator.geolocation.getCurrentPosition(
@@ -141,8 +135,6 @@ export default function MapPage() {
   const handleDetailedFilterChange = (filter: keyof typeof detailedFilters) => {
     setDetailedFilters(prev => ({ ...prev, [filter]: !prev[filter] }));
   };
-
-  if (!isLoaded) return <LoadingScreen />;
 
   const filteredRestaurants = restaurants.filter(restaurant =>
     (restaurant.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -250,6 +242,18 @@ export default function MapPage() {
       <GlobalStyles />
     </div>
   )
+}
+
+export default function MapPage() {
+  const { isLoaded } = useJsApiLoader({
+    id: "google-map-script",
+    googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY!,
+    language: "ja"
+  });
+
+  if (!isLoaded) return <LoadingScreen />;
+
+  return <MapContent />;
 }
 
 // --- UIコンポーネント ---
