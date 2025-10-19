@@ -48,7 +48,17 @@ const containerStyle = { width: "100%", height: "100%" };
 const mapOptions = {
   disableDefaultUI: true,
   zoomControl: true,
-  styles: [ { stylers: [ { saturation: -80 }, { lightness: 20 } ] } ]
+  styles: [ { stylers: [ { saturation: -80 }, { lightness: 20 } ] } ],
+  restriction: {
+    latLngBounds: {
+      north: 35.7188,
+      south: 35.7008,
+      east: 139.7325,
+      west: 139.7103,
+    },
+    strictBounds: true,
+  },
+  minZoom: 15,
 };
 
 // --- メインのページコンポーネント ---
@@ -73,7 +83,7 @@ function MapContent() {
   });
   const filterRef = useRef<HTMLDivElement>(null);
 
-  const wasedaCenter = { lat: 35.7098, lng: 139.7214 };
+  const wasedaCenter = { lat: 35.7091, lng: 139.7209 }; // 大隈重信像の座標
   const [mapCenter, setMapCenter] = useState(wasedaCenter);
   const [zoom, setZoom] = useState(16);
 
@@ -152,11 +162,12 @@ function MapContent() {
       const restaurant = filteredRestaurants[0];
       setMapCenter({ lat: restaurant.lat, lng: restaurant.lng });
       setZoom(18);
-    } else {
+    } else if (filteredRestaurants.length === 0 && searchTerm === "" && !selectedGenre && !selectedArea && !selectedBudget) {
+      // フィルターがアクティブでない場合のみ中心を更新
       setMapCenter(userLocation || wasedaCenter);
       setZoom(16);
     }
-  }, [filteredRestaurants, userLocation]);
+  }, [filteredRestaurants, userLocation, searchTerm, selectedGenre, selectedArea, selectedBudget, wasedaCenter]);
 
   const restaurantsWithLatestComment = filteredRestaurants.map(restaurant => {
     const latestComment = allComments
