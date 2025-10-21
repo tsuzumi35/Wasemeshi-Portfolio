@@ -26,6 +26,7 @@ export async function getRestaurants(): Promise<Restaurant[]> {
       imageUrl: data.imageUrl || '/placeholder.jpg', // プレースホルダー画像
       priceRangeLunchStr: data.price_range_lunch_str || '',
       priceRangeNightStr: data.price_range_night_str || '',
+      featuredMenus: data.featured_menus || [],
     } as Restaurant;
   });
   return restaurants;

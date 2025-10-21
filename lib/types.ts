@@ -17,6 +17,7 @@ export interface Restaurant {
   priceRangeLunchStr?: string;
   priceRangeNightStr?: string;
   slug?: string;
+  featuredMenus?: { name: string; price: number; description: string }[];
   imageUrl?: string;
   rating?: number;
 }

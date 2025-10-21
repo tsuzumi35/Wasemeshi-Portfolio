@@ -3,8 +3,18 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { notFound } from "next/navigation"
+import { getRestaurants } from "@/lib/data"
+import { Restaurant } from "@/lib/types"
 import Link from "next/link"
 import Image from "next/image"
+
+async function getRestaurantBySlug(slug: string): Promise<Restaurant | null> {
+  const restaurants = await getRestaurants();
+  return restaurants.find(r => r.slug === slug) || null;
+}
+
+
 
 // Mock data for restaurant detail
 const mockRestaurant = {
@@ -37,7 +47,15 @@ const mockRestaurant = {
   ],
 }
 
-export default function RestaurantDetailPage({ params }: { params: { id: string } }) {
+export default async function RestaurantDetailPage({ params }: { params: { slug: string } }) {
+
+  const restaurant = await getRestaurantBySlug(params.slug);
+  if (!restaurant) {
+    return notFound();
+  }
+  // Ensure featuredMenus is always an array in this component to avoid runtime errors
+  const featuredMenus = restaurant.featuredMenus ?? [];
+
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
@@ -71,12 +89,12 @@ export default function RestaurantDetailPage({ params }: { params: { id: string 
         {/* Basic Info */}
         <div className="px-4 bg-white py-4">
           <div className="flex items-start justify-between mb-2">
-            <h1 className="text-xl font-bold text-gray-900 pr-2">{mockRestaurant.name}</h1>
+            <h1 className="text-xl font-bold text-gray-900 pr-2">{restaurant.name}</h1>
           </div>
 
           <div className="flex items-center gap-2 mb-3">
             <Badge variant="secondary" className="text-sm px-3 py-1">
-              {mockRestaurant.genre}
+              {restaurant.genreMain}
             </Badge>
             <div className="flex items-center text-sm text-gray-600">
               <MapPin className="h-4 w-4 mr-1" />
@@ -102,8 +120,8 @@ export default function RestaurantDetailPage({ params }: { params: { id: string 
               <Clock className="h-4 w-4 text-gray-500 mr-3" />
               <div>
                 <span className="text-sm font-medium">営業時間: </span>
-                <span className="text-sm text-gray-600">{mockRestaurant.openHours}</span>
-                <span className="text-sm text-red-600 ml-2">定休日: {mockRestaurant.closedDay}</span>
+                <span className="text-sm text-gray-600">{restaurant.businessHours}</span>
+                <span className="text-sm text-red-600 ml-2">定休日: {restaurant.holiday}</span>
               </div>
             </div>
 
@@ -111,7 +129,7 @@ export default function RestaurantDetailPage({ params }: { params: { id: string 
               <CreditCard className="h-4 w-4 text-gray-500 mr-3" />
               <div>
                 <span className="text-sm font-medium">決済方法: </span>
-                <span className="text-sm text-gray-600">{mockRestaurant.paymentMethods.join(", ")}</span>
+                <span className="text-sm text-gray-600">{restaurant.paymentMethods}</span>
               </div>
             </div>
           </div>
@@ -119,11 +137,11 @@ export default function RestaurantDetailPage({ params }: { params: { id: string 
           <div className="grid grid-cols-2 gap-4 text-sm">
             <div>
               <span className="text-gray-500">ランチ:</span>
-              <span className="ml-2 font-medium">¥{mockRestaurant.lunchPrice}</span>
+              <span className="ml-2 font-medium">¥{restaurant.lunchMinPrice}-{restaurant.lunchMaxPrice}</span>
             </div>
             <div>
               <span className="text-gray-500">ディナー:</span>
-              <span className="ml-2 font-medium">¥{mockRestaurant.dinnerPrice}</span>
+              <span className="ml-2 font-medium">¥{restaurant.dinnerMinPrice}-{restaurant.dinnerMaxPrice}</span>
             </div>
           </div>
         </div>
@@ -133,15 +151,19 @@ export default function RestaurantDetailPage({ params }: { params: { id: string 
           <CardContent className="p-4 leading-4">
             <h3 className="text-lg font-semibold text-gray-900 mb-3">注目のメニュー</h3>
             <div className="space-y-3">
-              {mockRestaurant.featuredMenus.map((menu, index) => (
-                <div key={index} className="flex justify-between items-start">
-                  <div className="flex-1">
-                    <div className="font-medium text-gray-900">{menu.name}</div>
-                    <div className="text-sm text-gray-600 mt-1">{menu.description}</div>
+              {featuredMenus.length > 0 ? (
+                featuredMenus.map((menu, index) => (
+                  <div key={index} className="flex justify-between items-start">
+                    <div className="flex-1">
+                      <div className="font-medium text-gray-900">{menu.name}</div>
+                      <div className="text-sm text-gray-600 mt-1">{menu.description}</div>
+                    </div>
+                    <div className="text-lg font-semibold text-[#8B0000] ml-4">¥{menu.price}</div>
                   </div>
-                  <div className="text-lg font-semibold text-[#8B0000] ml-4">¥{menu.price}</div>
-                </div>
-              ))}
+                ))
+              ) : (
+                <div className="text-sm text-gray-500">注目メニューはまだありません</div>
+              )}
             </div>
           </CardContent>
         </Card>
