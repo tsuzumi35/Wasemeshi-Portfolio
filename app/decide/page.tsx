@@ -1,54 +1,105 @@
 "use client"
 
-import React, { useState, useRef, useEffect, useCallback } from "react"
+import React, { useState, useRef, useEffect, useCallback, useMemo } from "react"
 import { GoogleMap, useJsApiLoader, Marker, OverlayView } from "@react-google-maps/api"
 import { v4 as uuidv4 } from 'uuid';
 import { Search, Dice5, MessageSquare } from "lucide-react";
+import { getRestaurants } from "../../lib/data";
+import type { Restaurant as RestaurantType, Comment as CommentType } from "../../lib/types";
 
-// --- 型定義 ---
-type Restaurant = {
-  id: number;
-  name: string;
-  genre: string;
-  description: string;
-  lat: number;
-  lng: number;
-  budget: string;
-  area: string;
-  images: string[];
-  lunch: { min: number, max: number };
-  has_outlet: boolean;
-  has_takeout: boolean;
-  has_wifi: boolean;
-};
-
-type Comment = {
-  id: string;
-  restaurantId: string;
-  userName: string;
-  text: string;
-  timestamp: string;
-};
-
-// --- データ定義 ---
-const restaurants: readonly Restaurant[] = [
-  { id: 1, name: "早稲田ラーメン横丁", genre: "ラーメン", lat: 35.7054, lng: 139.7182, budget: "〜1000円", area: "西早稲田", description: "家系ラーメンの有名店。", images: ["https://placehold.co/80x80/fff0f0/8B0000?text=Ramen"], lunch: { min: 800, max: 1200 }, has_outlet: false, has_takeout: true, has_wifi: false },
-  { id: 2, name: "カフェ・ド・早稲田", genre: "カフェ", lat: 35.7093, lng: 139.7194, budget: "〜1000円", area: "早稲田", description: "落ち着いた雰囲気で勉強にも最適。", images: ["https://placehold.co/80x80/f0f5ff/1E40AF?text=Cafe"], lunch: { min: 900, max: 1500 }, has_outlet: true, has_takeout: false, has_wifi: true },
-  { id: 3, name: "大隈食堂", genre: "定食", lat: 35.7098, lng: 139.7214, budget: "〜1000円", area: "早稲田", description: "早稲田大学構内にある食堂。", images: ["https://placehold.co/80x80/f0fff0/166534?text=Syokudo"], lunch: { min: 500, max: 1000 }, has_outlet: false, has_takeout: true, has_wifi: false },
-  { id: 4, name: "ワセメシカレー", genre: "カレー", lat: 35.7123, lng: 139.7042, budget: "〜1000円", area: "高田馬場", description: "高田馬場の隠れた名店。", images: ["https://placehold.co/80x80/fffbeb/b45309?text=Curry"], lunch: { min: 700, max: 1300 }, has_outlet: false, has_takeout: true, has_wifi: false },
-  { id: 5, name: "うどん処 早稲田", genre: "うどん", lat: 35.7077, lng: 139.7171, budget: "〜1000円", area: "早稲田", description: "コシのある手打ちうどんが自慢。", images: ["https://placehold.co/80x80/faf5ff/5b21b6?text=Udon"], lunch: { min: 600, max: 1100 }, has_outlet: false, has_takeout: false, has_wifi: false },
+// --- モックデータ（マップ表示用） ---
+const mockRestaurantsForMap: RestaurantType[] = [
+  {
+    id: 'mock-1',
+    name: 'キッチンオトボケ',
+    lat: 35.7098,
+    lng: 139.718,
+    genreMain: '定食',
+    area: '早稲田',
+    priceRangeLunchStr: '〜1000円',
+    lunchMinPrice: 500,
+    lunchMaxPrice: 1000,
+    businessHours: '11:00-21:00',
+    holiday: '日曜日',
+    paymentMethods: ['現金'],
+    hasOutlet: true,
+    hasTakeout: true,
+    hasWifi: false,
+    slug: 'otoboke',
+    imageUrl: '/placeholder.jpg',
+    priceRangeNightStr: '〜2000円',
+    dinnerMinPrice: 1000,
+    dinnerMaxPrice: 2000,
+    featuredMenus: [],
+    genreSub: '洋食',
+  },
+  {
+    id: 'mock-2',
+    name: '武道家',
+    lat: 35.7077,
+    lng: 139.7195,
+    genreMain: 'ラーメン',
+    area: '早稲田',
+    priceRangeLunchStr: '〜1000円',
+    lunchMinPrice: 800,
+    lunchMaxPrice: 1200,
+    businessHours: '11:00-23:00',
+    holiday: '無休',
+    paymentMethods: ['現金'],
+    hasOutlet: false,
+    hasTakeout: false,
+    hasWifi: false,
+    slug: 'budoka',
+    imageUrl: '/placeholder.jpg',
+    priceRangeNightStr: '〜1500円',
+    dinnerMinPrice: 800,
+    dinnerMaxPrice: 1500,
+    featuredMenus: [],
+    genreSub: '家系',
+  },
+  {
+    id: 'mock-3',
+    name: 'まほうのすぷーん',
+    lat: 35.711,
+    lng: 139.722,
+    genreMain: 'カレー',
+    area: '西早稲田',
+    priceRangeLunchStr: '〜1500円',
+    lunchMinPrice: 1000,
+    lunchMaxPrice: 1500,
+    businessHours: '11:30-20:00',
+    holiday: '月曜日',
+    paymentMethods: ['現金', 'カード'],
+    hasOutlet: true,
+    hasTakeout: true,
+    hasWifi: true,
+    slug: 'maho-spoon',
+    imageUrl: '/placeholder.jpg',
+    priceRangeNightStr: '〜2000円',
+    dinnerMinPrice: 1000,
+    dinnerMaxPrice: 2000,
+    featuredMenus: [],
+    genreSub: '欧風カレー',
+  },
 ];
-
-const genres = Array.from(new Set(restaurants.map(r => r.genre)));
-const areas = Array.from(new Set(restaurants.map(r => r.area)));
-const budgets = Array.from(new Set(restaurants.map(r => r.budget)));
 
 // --- マップのスタイル設定 ---
 const containerStyle = { width: "100%", height: "100%" };
 const mapOptions = {
   disableDefaultUI: true,
   zoomControl: true,
-  styles: [ { stylers: [ { saturation: -80 }, { lightness: 20 } ] } ],
+  styles: [
+    { stylers: [{ saturation: -80 }, { lightness: 20 }] },
+    { featureType: "poi.business", stylers: [{ visibility: "off" }] },
+    { featureType: "poi.attraction", stylers: [{ visibility: "off" }] },
+    { featureType: "poi.government", stylers: [{ visibility: "off" }] },
+    { featureType: "poi.medical", stylers: [{ visibility: "off" }] },
+    { featureType: "poi.park", stylers: [{ visibility: "off" }] },
+    { featureType: "poi.place_of_worship", stylers: [{ visibility: "off" }] },
+    { featureType: "poi.sports_complex", stylers: [{ visibility: "off" }] },
+    { featureType: "road", elementType: "labels.text.fill", stylers: [{ visibility: "off" }] },
+    { featureType: "road", elementType: "labels.text.stroke", stylers: [{ visibility: "off" }] },
+  ],
   restriction: {
     latLngBounds: {
       north: 35.7188,
@@ -63,12 +114,14 @@ const mapOptions = {
 
 // --- メインのページコンポーネント ---
 function MapContent() {
+  const [restaurantsForGacha, setRestaurantsForGacha] = useState<RestaurantType[]>([]);
+  const [restaurantsForMap] = useState<RestaurantType[]>(mockRestaurantsForMap);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
-  const [selectedRestaurant, setSelectedRestaurant] = useState<Restaurant | null>(null);
+  const [selectedRestaurant, setSelectedRestaurant] = useState<RestaurantType | null>(null);
   const [isGachaModalOpen, setGachaModalOpen] = useState(false);
   const [isChatModalOpen, setChatModalOpen] = useState(false);
   const [isCommentModalOpen, setCommentModalOpen] = useState(false);
-  const [allComments, setAllComments] = useState<Comment[]>([]);
+  const [allComments, setAllComments] = useState<CommentType[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [heading, setHeading] = useState<number | null>(null);
   
@@ -77,17 +130,23 @@ function MapContent() {
   const [selectedArea, setSelectedArea] = useState<string | null>(null);
   const [selectedBudget, setSelectedBudget] = useState<string | null>(null);
   const [detailedFilters, setDetailedFilters] = useState({
-    has_outlet: false,
-    has_takeout: false,
-    has_wifi: false,
+    hasOutlet: false,
+    hasTakeout: false,
+    hasWifi: false,
   });
   const filterRef = useRef<HTMLDivElement>(null);
 
-  const wasedaCenter = { lat: 35.7091, lng: 139.7209 }; // 大隈重信像の座標
+  const wasedaCenter = { lat: 35.7091, lng: 139.7209 };
   const [mapCenter, setMapCenter] = useState(wasedaCenter);
   const [zoom, setZoom] = useState(16);
 
   useEffect(() => {
+    const fetchDataForGacha = async () => {
+      const data = await getRestaurants();
+      setRestaurantsForGacha(data);
+    };
+    fetchDataForGacha();
+
     navigator.geolocation.getCurrentPosition(
       (pos) => setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
       () => setUserLocation(wasedaCenter)
@@ -118,13 +177,14 @@ function MapContent() {
     };
   }, []);
 
-  const handlePostComment = useCallback((comment: Omit<Comment, 'id' | 'userName' | 'timestamp'>) => {
+  const handlePostComment = useCallback((comment: Omit<CommentType, 'id' | 'userName' | 'timestamp' | 'text'>) => {
     const dummyUserNames = ["わせだ太郎", "ひよし花子", "学生A", "グルメなBさん"];
-    const newComment: Comment = {
+    const newComment: CommentType = {
       ...comment,
       id: uuidv4(),
       userName: dummyUserNames[Math.floor(Math.random() * dummyUserNames.length)],
       timestamp: new Date().toLocaleString('ja-JP'),
+      text: '',
     };
     setAllComments(prev => {
       const updatedComments = [...prev, newComment];
@@ -133,7 +193,7 @@ function MapContent() {
     });
   }, []);
 
-  const handleBubbleClick = (restaurant: Restaurant) => {
+  const handleBubbleClick = (restaurant: RestaurantType) => {
     setSelectedRestaurant(restaurant);
     setCommentModalOpen(true);
   };
@@ -146,38 +206,30 @@ function MapContent() {
     setDetailedFilters(prev => ({ ...prev, [filter]: !prev[filter] }));
   };
 
-  const filteredRestaurants = restaurants.filter(restaurant =>
+  const filteredRestaurants = useMemo(() => restaurantsForMap.filter(restaurant =>
     (restaurant.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    restaurant.genre.toLowerCase().includes(searchTerm.toLowerCase())) &&
-    (!selectedGenre || restaurant.genre === selectedGenre) &&
+    restaurant.genreMain.toLowerCase().includes(searchTerm.toLowerCase())) &&
+    (!selectedGenre || restaurant.genreMain === selectedGenre) &&
     (!selectedArea || restaurant.area === selectedArea) &&
-    (!selectedBudget || restaurant.budget === selectedBudget) &&
-    (!detailedFilters.has_outlet || restaurant.has_outlet) &&
-    (!detailedFilters.has_takeout || restaurant.has_takeout) &&
-    (!detailedFilters.has_wifi || restaurant.has_wifi)
-  );
+    (!selectedBudget || restaurant.priceRangeLunchStr === selectedBudget) &&
+    (!detailedFilters.hasOutlet || restaurant.hasOutlet) &&
+    (!detailedFilters.hasTakeout || restaurant.hasTakeout) &&
+    (!detailedFilters.hasWifi || restaurant.hasWifi)
+  ), [restaurantsForMap, searchTerm, selectedGenre, selectedArea, selectedBudget, detailedFilters]);
 
-  useEffect(() => {
-    if (filteredRestaurants.length === 1) {
-      const restaurant = filteredRestaurants[0];
-      setMapCenter({ lat: restaurant.lat, lng: restaurant.lng });
-      setZoom(18);
-    } else if (filteredRestaurants.length === 0 && searchTerm === "" && !selectedGenre && !selectedArea && !selectedBudget) {
-      // フィルターがアクティブでない場合のみ中心を更新
-      setMapCenter(userLocation || wasedaCenter);
-      setZoom(16);
-    }
-  }, [filteredRestaurants, userLocation, searchTerm, selectedGenre, selectedArea, selectedBudget, wasedaCenter]);
+  const genres = useMemo(() => Array.from(new Set(restaurantsForMap.map(r => r.genreMain))), [restaurantsForMap]);
+  const areas = useMemo(() => Array.from(new Set(restaurantsForMap.map(r => r.area))), [restaurantsForMap]);
+  const budgets = useMemo(() => Array.from(new Set(restaurantsForMap.map(r => r.priceRangeLunchStr).filter(Boolean))), [restaurantsForMap]);
 
   const restaurantsWithLatestComment = filteredRestaurants.map(restaurant => {
     const latestComment = allComments
-      .filter(c => c.restaurantId === restaurant.id.toString())
+      .filter(c => c.restaurantId === restaurant.id)
       .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())[0];
     return { ...restaurant, latestComment };
   });
   
   const userMarkerIcon = {
-    path: window.google.maps.SymbolPath.FORWARD_CLOSED_ARROW,
+    path: (typeof window !== 'undefined' && window.google) ? window.google.maps.SymbolPath.FORWARD_CLOSED_ARROW : '',
     fillColor: '#4285F4',
     fillOpacity: 1,
     strokeColor: 'white',
@@ -220,15 +272,15 @@ function MapContent() {
                 {activeFilter === 'details' && (
                     <div className="flex flex-col gap-2">
                         <label className="flex items-center gap-2 cursor-pointer">
-                            <input type="checkbox" checked={detailedFilters.has_outlet} onChange={() => handleDetailedFilterChange('has_outlet')} className="form-checkbox h-4 w-4 text-[#8B0000] rounded focus:ring-[#8B0000]" />
+                            <input type="checkbox" checked={detailedFilters.hasOutlet} onChange={() => handleDetailedFilterChange('hasOutlet')} className="form-checkbox h-4 w-4 text-[#8B0000] rounded focus:ring-[#8B0000]" />
                             <span className="text-sm text-gray-700">充電可能</span>
                         </label>
                         <label className="flex items-center gap-2 cursor-pointer">
-                            <input type="checkbox" checked={detailedFilters.has_takeout} onChange={() => handleDetailedFilterChange('has_takeout')} className="form-checkbox h-4 w-4 text-[#8B0000] rounded focus:ring-[#8B0000]" />
+                            <input type="checkbox" checked={detailedFilters.hasTakeout} onChange={() => handleDetailedFilterChange('hasTakeout')} className="form-checkbox h-4 w-4 text-[#8B0000] rounded focus:ring-[#8B0000]" />
                             <span className="text-sm text-gray-700">テイクアウトあり</span>
                         </label>
                         <label className="flex items-center gap-2 cursor-pointer">
-                            <input type="checkbox" checked={detailedFilters.has_wifi} onChange={() => handleDetailedFilterChange('has_wifi')} className="form-checkbox h-4 w-4 text-[#8B0000] rounded focus:ring-[#8B0000]" />
+                            <input type="checkbox" checked={detailedFilters.hasWifi} onChange={() => handleDetailedFilterChange('hasWifi')} className="form-checkbox h-4 w-4 text-[#8B0000] rounded focus:ring-[#8B0000]" />
                             <span className="text-sm text-gray-700">無料Wi-Fiあり</span>
                         </label>
                     </div>
@@ -247,9 +299,9 @@ function MapContent() {
         {restaurantsWithLatestComment.map((r) => <OverlayView key={r.id} position={{ lat: r.lat, lng: r.lng }} mapPaneName={OverlayView.OVERLAY_MOUSE_TARGET} getPixelPositionOffset={(w, h) => ({ x: -(w / 2), y: -h })}><PoplandBubble restaurant={r} onClick={() => handleBubbleClick(r)} /></OverlayView>)}
       </GoogleMap>
       
-      {isGachaModalOpen && <GachaModal onClose={() => setGachaModalOpen(false)} />}
+      {isGachaModalOpen && <GachaModal onClose={() => setGachaModalOpen(false)} restaurants={restaurantsForGacha} />}
       {isChatModalOpen && <ChatModal onClose={() => setChatModalOpen(false)} />}
-      {isCommentModalOpen && selectedRestaurant && <CommentModal restaurant={selectedRestaurant} comments={allComments.filter(c => c.restaurantId === selectedRestaurant.id.toString())} onClose={() => setCommentModalOpen(false)} onPostComment={handlePostComment} />}
+      {isCommentModalOpen && selectedRestaurant && <CommentModal restaurant={selectedRestaurant} comments={allComments.filter(c => c.restaurantId === selectedRestaurant.id)} onClose={() => setCommentModalOpen(false)} onPostComment={handlePostComment} />}
       <GlobalStyles />
     </div>
   )
@@ -286,12 +338,32 @@ const LoadingScreen = () => (
   </div>
 );
 
-const PoplandBubble = ({ restaurant, onClick }: { restaurant: Restaurant & { latestComment?: Comment }; onClick: () => void; }) => {
+const seatStatusMap: { [key in NonNullable<CommentType['seatStatus']>]: string } = { available: '空席あり', few: '残りわずか', full: '満席' };
+const queueStatusMap: { [key in NonNullable<CommentType['queueStatus']>]: string } = { none: 'なし', short: '1-5人', medium: '6-10人', long: '11人以上' };
+
+const PoplandBubble = ({ restaurant, onClick }: { restaurant: RestaurantType & { latestComment?: CommentType }; onClick: () => void; }) => {
   const userInitial = restaurant.latestComment ? restaurant.latestComment.userName.charAt(0) : restaurant.name.charAt(0);
+
   return (
     <div className="flex flex-col items-center cursor-pointer animate-fade-in group" onClick={onClick}>
-      {restaurant.latestComment && <div className="relative bg-white rounded-lg shadow-md px-3 py-2 mb-2 max-w-[180px]"><p className="text-xs text-gray-800 font-semibold truncate">{restaurant.latestComment.text}</p><div className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-[8px] w-0 h-0 border-l-8 border-l-transparent border-t-8 border-t-white border-r-8 border-r-transparent filter drop-shadow-sm"></div></div>}
-      <img src={`https://placehold.co/60x60/E9D5D5/8B0000?text=${userInitial}`} alt={restaurant.name} className="w-12 h-12 rounded-full border-2 border-white shadow-lg group-hover:scale-110 transition-transform" />
+      {restaurant.latestComment && (
+        <div className="relative bg-white rounded-lg shadow-md px-3 py-2 mb-2 max-w-[180px]">
+          {restaurant.latestComment.seatStatus && restaurant.latestComment.queueStatus ? (
+            <>
+              <p className="text-xs text-gray-800 font-semibold truncate">
+                座席: {seatStatusMap[restaurant.latestComment.seatStatus]}
+              </p>
+              <p className="text-xs text-gray-800 font-semibold truncate">
+                行列: {queueStatusMap[restaurant.latestComment.queueStatus]}
+              </p>
+            </>
+          ) : (
+            <p className="text-xs text-gray-800 font-semibold truncate">最新情報なし</p>
+          )}
+          <div className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-[8px] w-0 h-0 border-l-8 border-l-transparent border-t-8 border-t-white border-r-8 border-r-transparent filter drop-shadow-sm"></div>
+        </div>
+      )}
+      <img src={restaurant.imageUrl || `https://placehold.co/60x60/E9D5D5/8B0000?text=${userInitial}`} alt={restaurant.name} className="w-12 h-12 rounded-full border-2 border-white shadow-lg group-hover:scale-110 transition-transform" />
       <div className="mt-1 bg-white/80 backdrop-blur-sm px-2 py-0.5 rounded-md shadow-sm"><p className="text-xs font-bold text-[#8B0000] truncate">{restaurant.name}</p></div>
     </div>
   );
@@ -299,108 +371,175 @@ const PoplandBubble = ({ restaurant, onClick }: { restaurant: Restaurant & { lat
 
 // --- モーダルコンポーネント ---
 function CommentModal({ restaurant, comments, onClose, onPostComment }: {
-  restaurant: Restaurant;
-  comments: Comment[];
+  restaurant: RestaurantType;
+  comments: CommentType[];
   onClose: () => void;
-  onPostComment: (comment: { restaurantId: string; text: string; }) => void;
+  onPostComment: (comment: Omit<CommentType, 'id' | 'userName' | 'timestamp' | 'text'>) => void;
 }) {
-  const [commentText, setCommentText] = useState("");
+  const [seatStatus, setSeatStatus] = useState<CommentType['seatStatus']>('available');
+  const [queueStatus, setQueueStatus] = useState<CommentType['queueStatus']>('none');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const commentsEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => { commentsEndRef.current?.scrollIntoView({ behavior: "smooth" }); }, [comments]);
   
   const handleSubmit = async () => {
-    if (!commentText.trim()) return;
+    if (!seatStatus || !queueStatus) return;
     setIsSubmitting(true);
     await new Promise(res => setTimeout(res, 300));
-    onPostComment({ restaurantId: restaurant.id.toString(), text: commentText });
-    setCommentText("");
+    onPostComment({ restaurantId: restaurant.id, seatStatus, queueStatus });
     setIsSubmitting(false);
+    onClose();
   };
+
+  const StatusButton = ({ text, onClick, isActive }: { text: string, onClick: () => void, isActive: boolean }) => (
+    <button onClick={onClick} className={`w-full text-center px-2 py-2 text-sm rounded-lg border-2 transition-colors font-medium ${isActive ? 'bg-[#8B0000] text-white border-[#8B0000]' : 'bg-white text-gray-700 border-gray-300 hover:border-gray-400'}`}>
+      {text}
+    </button>
+  );
 
   return (
     <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/60 backdrop-blur-sm animate-fade-in" onClick={onClose}>
       <section onClick={(e) => e.stopPropagation()} className="w-[90%] max-w-sm h-[80vh] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden">
         <header className="p-4 border-b">
             <div className="flex justify-between items-start"><h2 className="text-xl font-bold text-[#8B0000]">{restaurant.name}</h2><button onClick={onClose} className="text-2xl text-gray-400 hover:text-gray-700 -mt-1">&times;</button></div>
-            <p className="text-sm text-gray-500 mt-1">{restaurant.description}</p>
-            <div className="flex gap-2 mt-3 flex-wrap"><span className="bg-[#8B0000]/10 text-[#8B0000] text-xs font-semibold px-2.5 py-0.5 rounded-full">{restaurant.genre}</span><span className="bg-gray-200 text-gray-800 text-xs font-semibold px-2.5 py-0.5 rounded-full">{restaurant.area}</span><span className="bg-gray-200 text-gray-800 text-xs font-semibold px-2.5 py-0.5 rounded-full">{restaurant.budget}</span></div>
+            <p className="text-sm text-gray-500 mt-1">{restaurant.businessHours}</p>
+            <div className="flex gap-2 mt-3 flex-wrap"><span className="bg-[#8B0000]/10 text-[#8B0000] text-xs font-semibold px-2.5 py-0.5 rounded-full">{restaurant.genreMain}</span><span className="bg-gray-200 text-gray-800 text-xs font-semibold px-2.5 py-0.5 rounded-full">{restaurant.area}</span><span className="bg-gray-200 text-gray-800 text-xs font-semibold px-2.5 py-0.5 rounded-full">{restaurant.priceRangeLunchStr}</span></div>
         </header>
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">{[...comments].sort((a,b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()).map(comment => <div key={comment.id} className="bg-gray-50 p-3 rounded-lg"><div className="flex justify-between items-center mb-1"><span className="font-semibold text-[#8B0000] text-sm">{comment.userName}</span><span className="text-xs text-gray-400">{comment.timestamp}</span></div><p className="text-gray-700 text-sm break-words">{comment.text}</p></div>)}<div ref={commentsEndRef} /></div>
-        <div className="p-4 border-t bg-gray-50"><textarea className="w-full p-2 border rounded-md text-sm resize-none" rows={3} value={commentText} onChange={e => setCommentText(e.target.value)} placeholder="コメントを入力..."></textarea><button onClick={handleSubmit} disabled={isSubmitting} className="mt-2 w-full bg-[#8B0000] text-white py-2 rounded-md font-semibold hover:bg-[#660000] transition disabled:opacity-50">{isSubmitting ? "投稿中..." : "投稿する"}</button></div>
+        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+          {[...comments]
+            .sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime())
+            .map(comment => (
+              <div key={comment.id} className="bg-gray-50 p-3 rounded-lg">
+                <div className="flex justify-between items-center mb-1">
+                  <span className="font-semibold text-[#8B0000] text-sm">{comment.userName}</span>
+                  <span className="text-xs text-gray-400">{comment.timestamp}</span>
+                </div>
+                <p className="text-gray-700 text-sm break-words">
+                  {comment.seatStatus && comment.queueStatus
+                    ? `座席: ${seatStatusMap[comment.seatStatus]}, 行列: ${queueStatusMap[comment.queueStatus]}`
+                    : '混雑状況の投稿はありません'
+                  }
+                </p>
+              </div>
+            ))}
+          <div ref={commentsEndRef} />
+        </div>
+        <div className="p-4 border-t bg-gray-50 space-y-4">
+          <div>
+            <h3 className="text-sm font-semibold text-gray-800 mb-2">座席の状況</h3>
+            <div className="grid grid-cols-3 gap-2">
+              <StatusButton text={seatStatusMap.available} onClick={() => setSeatStatus('available')} isActive={seatStatus === 'available'} />
+              <StatusButton text={seatStatusMap.few} onClick={() => setSeatStatus('few')} isActive={seatStatus === 'few'} />
+              <StatusButton text={seatStatusMap.full} onClick={() => setSeatStatus('full')} isActive={seatStatus === 'full'} />
+            </div>
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold text-gray-800 mb-2">行列の状況</h3>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+              <StatusButton text={queueStatusMap.none} onClick={() => setQueueStatus('none')} isActive={queueStatus === 'none'} />
+              <StatusButton text={queueStatusMap.short} onClick={() => setQueueStatus('short')} isActive={queueStatus === 'short'} />
+              <StatusButton text={queueStatusMap.medium} onClick={() => setQueueStatus('medium')} isActive={queueStatus === 'medium'} />
+              <StatusButton text={queueStatusMap.long} onClick={() => setQueueStatus('long')} isActive={queueStatus === 'long'} />
+            </div>
+          </div>
+          <button onClick={handleSubmit} disabled={isSubmitting || !seatStatus || !queueStatus} className="w-full bg-[#8B0000] text-white py-2.5 rounded-md font-semibold hover:bg-[#660000] transition disabled:opacity-50 disabled:cursor-not-allowed">混雑状況を投稿</button>
+        </div>
       </section>
     </div>
   );
 }
 
-function GachaModal({ onClose }: { onClose: () => void }) {
+function GachaModal({ onClose, restaurants }: { onClose: () => void; restaurants: RestaurantType[] }) {
   const [selectedGenre, setSelectedGenre] = useState("");
   const [selectedArea, setSelectedArea] = useState("");
-  const [selectedBudget, setSelectedBudget] = useState("");
+  const [minBudget, setMinBudget] = useState('');
+  const [maxBudget, setMaxBudget] = useState('');
   const [result, setResult] = useState<string | null>(null);
   const [isRolling, setIsRolling] = useState(false);
   const [rollingName, setRollingName] = useState<string | null>(null);
 
-  const filteredRestaurants = restaurants.filter(r => (!selectedGenre || r.genre === selectedGenre) && (!selectedArea || r.area === selectedArea) && (!selectedBudget || r.budget === selectedBudget));
+  const genres = useMemo(() => Array.from(new Set(restaurants.map(r => r.genreMain))), [restaurants]);
+  const areas = useMemo(() => Array.from(new Set(restaurants.map(r => r.area))), [restaurants]);
+
+  const filteredRestaurants = useMemo(() => {
+    const min = minBudget ? parseInt(minBudget, 10) : 0;
+    const max = maxBudget ? parseInt(maxBudget, 10) : Infinity;
+    return restaurants.filter(r => 
+      (!selectedGenre || r.genreMain === selectedGenre) && 
+      (!selectedArea || r.area === selectedArea) &&
+      (r.lunchMaxPrice >= min && r.lunchMinPrice <= max)
+    );
+  }, [restaurants, selectedGenre, selectedArea, minBudget, maxBudget]);
 
   const handleGacha = () => {
-    if (filteredRestaurants.length === 0) { setResult("該当なし"); return; }
-    setIsRolling(true); setResult(null); let count = 0; const maxCount = 30;
+    if (filteredRestaurants.length === 0) {
+      setResult("該当するお店がありませんでした…");
+      return;
+    }
+    setIsRolling(true);
+    setResult(null);
+    let count = 0;
+    const maxCount = 25 + Math.floor(Math.random() * 10);
+
     const interval = setInterval(() => {
-      const random = Math.floor(Math.random() * filteredRestaurants.length);
-      setRollingName(filteredRestaurants[random]?.name || "該当なし"); count++;
-      if (count >= maxCount) { clearInterval(interval); setTimeout(() => { const final = Math.floor(Math.random() * filteredRestaurants.length); setResult(filteredRestaurants[final]?.name || "該当なし"); setRollingName(null); setIsRolling(false); }, 500); }
-    }, 80);
+      if (filteredRestaurants.length > 0) {
+        const randomRestaurant = filteredRestaurants[Math.floor(Math.random() * filteredRestaurants.length)];
+        setRollingName(randomRestaurant.name);
+      }
+      count++;
+      if (count >= maxCount) {
+        clearInterval(interval);
+        if (filteredRestaurants.length > 0) {
+          const finalRestaurant = filteredRestaurants[Math.floor(Math.random() * filteredRestaurants.length)];
+          setResult(finalRestaurant.name);
+        }
+        setRollingName(null);
+        setIsRolling(false);
+      }
+    }, 100);
   };
 
   return (
     <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/60 backdrop-blur-sm animate-fade-in" onClick={onClose}>
       <section className="w-[90%] max-w-sm bg-white rounded-2xl shadow-2xl p-6 flex flex-col items-center relative" onClick={(e) => e.stopPropagation()}>
         <button onClick={onClose} className="absolute text-2xl text-gray-400 top-3 right-4 hover:text-gray-700 z-10">&times;</button>
-        <h1 className="text-2xl font-bold text-[#8B0000]">わせメシガチャ</h1>
-        <p className="mb-6 text-gray-500 text-sm">今日のランチを決めよう！</p>
-        <div className="grid grid-cols-3 gap-2 w-full mb-4">
-          <select className="px-2 py-2 rounded-full border bg-gray-100 text-gray-700 text-xs focus:outline-none focus:ring-2 focus:ring-[#8B0000]/50" value={selectedGenre} onChange={e => setSelectedGenre(e.target.value)} disabled={isRolling}><option value="">ジャンル</option>{genres.map(g => <option key={g} value={g}>{g}</option>)}</select>
-          <select className="px-2 py-2 rounded-full border bg-gray-100 text-gray-700 text-xs focus:outline-none focus:ring-2 focus:ring-[#8B0000]/50" value={selectedBudget} onChange={e => setSelectedBudget(e.target.value)} disabled={isRolling}><option value="">予算</option>{budgets.map(b => <option key={b} value={b}>{b}</option>)}</select>
-          <select className="px-2 py-2 rounded-full border bg-gray-100 text-gray-700 text-xs focus:outline-none focus:ring-2 focus:ring-[#8B0000]/50" value={selectedArea} onChange={e => setSelectedArea(e.target.value)} disabled={isRolling}><option value="">エリア</option>{areas.map(a => <option key={a} value={a}>{a}</option>)}</select>
+        <h2 className="text-2xl font-bold text-[#8B0000] mb-2">わせメシガチャ</h2>
+        <p className="text-sm text-gray-500 text-center mb-4">あなたの好みに合わせたお店をガチャで見つけよう！</p>
+        
+        <div className="w-full space-y-3 mb-4">
+          <GachaSelect value={selectedGenre} onChange={(e) => setSelectedGenre(e.target.value)} options={genres} placeholder="ジャンル（すべて）" />
+          <GachaSelect value={selectedArea} onChange={(e) => setSelectedArea(e.target.value)} options={areas} placeholder="エリア（すべて）" />
+          <div className="flex items-center gap-2">
+            <input type="number" placeholder="予算(下限)" value={minBudget} onChange={(e) => setMinBudget(e.target.value)} className="w-full px-3 py-2 text-base text-gray-700 bg-gray-100 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-[#8B0000] focus:border-transparent" />
+            <span className="text-gray-500">〜</span>
+            <input type="number" placeholder="予算(上限)" value={maxBudget} onChange={(e) => setMaxBudget(e.target.value)} className="w-full px-3 py-2 text-base text-gray-700 bg-gray-100 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-[#8B0000] focus:border-transparent" />
+          </div>
         </div>
-        <div className="w-full h-24 bg-gray-100 rounded-lg flex items-center justify-center text-[#8B0000] font-bold text-2xl mb-6 overflow-hidden relative shadow-inner">
-           <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-white/50 to-transparent z-10"></div>
-           <div className="absolute bottom-0 left-0 w-full h-full bg-gradient-to-t from-white/50 to-transparent z-10"></div>
-           {isRolling ? <span className="animate-gacha-roll">{rollingName}</span> : result ? <span className="animate-gacha-result text-2xl md:text-3xl">{result}</span> : <span className="text-gray-400 text-lg">お店を決めよう！</span>}
+
+        <div className="w-full h-24 bg-gray-100 rounded-lg mb-6 flex items-center justify-center text-center p-2">
+          {isRolling ? <p className="text-2xl font-bold text-gray-700 animate-fade-in">{rollingName}</p> : result ? <p className="text-2xl font-extrabold text-[#8B0000] animate-jump-in">{result}</p> : <p className="text-gray-400">今日のワセメシは？</p>}
         </div>
-        <button className="w-full h-16 flex items-center justify-center bg-gradient-to-b from-red-600 to-[#8B0000] text-white rounded-xl font-bold text-xl shadow-lg hover:brightness-110 active:scale-95 transition-all disabled:opacity-60 border-b-4 border-red-900 active:border-b-0" onClick={handleGacha} disabled={isRolling || (filteredRestaurants.length === 0 && !result)}>{isRolling ? "抽選中..." : (filteredRestaurants.length === 0 && !result ? "選択肢なし" : "ガチャを回す")}</button>
+
+        <button onClick={handleGacha} disabled={isRolling || restaurants.length === 0} className="w-full bg-[#8B0000] text-white py-3 rounded-md font-semibold text-lg hover:bg-[#660000] transition-transform active:scale-95 disabled:opacity-50 disabled:cursor-wait">
+          {restaurants.length === 0 ? 'お店を読み込み中...' : 'ガチャを回す！'}
+        </button>
       </section>
     </div>
   );
 }
 
-function ChatModal({ onClose }: { onClose: () => void }) {
-  const [chatInput, setChatInput] = useState("");
-  const [chatLog, setChatLog] = useState<{ sender: "user" | "ai"; text: string }[]>([{ sender: "ai", text: "こんにちは！わせメシのことやおすすめのお店について何でも聞いてください。" }]);
-  const [isLoading, setIsLoading] = useState(false);
-  const chatEndRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => { chatEndRef.current?.scrollIntoView({ behavior: "smooth" }); }, [chatLog]);
-
-  const handleSend = async () => {
-    if (!chatInput.trim() || isLoading) return;
-    const userMessage = { sender: "user" as const, text: chatInput };
-    setChatLog(prev => [...prev, userMessage]);
-    setChatInput(""); setIsLoading(true);
-    await new Promise(res => setTimeout(res, 700));
-    const aiMessage = { sender: "ai" as const, text: `「${userMessage.text}」についてですね。調べてみます！` };
-    setChatLog(prev => [...prev, aiMessage]);
-    setIsLoading(false);
-  };
-
+function ChatModal({ onClose }: { onClose: () => void; }) {
   return (
     <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/60 backdrop-blur-sm animate-fade-in" onClick={onClose}>
-      <section className="w-[90%] max-w-sm h-[80vh] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
-        <header className="p-3 border-b flex items-center justify-center relative"><h1 className="text-lg font-bold text-[#8B0000]">AIチャット</h1><button onClick={onClose} className="absolute text-2xl text-gray-400 top-1 right-3 hover:text-gray-700">&times;</button></header>
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">{chatLog.map((msg, idx) => <div key={idx} className={`flex ${msg.sender === "user" ? "justify-end" : "justify-start"}`}><div className={`max-w-[80%] px-3 py-2 rounded-2xl shadow-sm text-sm ${msg.sender === "user" ? "bg-[#8B0000] text-white" : "bg-gray-100 text-gray-800"}`}>{msg.text}</div></div>)}{isLoading && <div className="text-sm text-gray-500 animate-pulse">入力中...</div>}<div ref={chatEndRef} /></div>
-        <div className="p-3 border-t bg-white flex items-center gap-2"><input className="flex-1 px-4 py-2 rounded-full border shadow-sm text-sm" value={chatInput} onChange={e => setChatInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && !e.nativeEvent.isComposing && handleSend()} placeholder="AIに質問してみよう" /><button className="bg-[#8B0000] text-white px-4 py-2 rounded-full font-semibold shadow transition hover:bg-[#7a0000] disabled:opacity-50" onClick={handleSend} disabled={!chatInput.trim() || isLoading}>送信</button></div>
+      <section className="w-[90%] max-w-sm bg-white rounded-2xl shadow-2xl p-6 flex flex-col items-center relative" onClick={(e) => e.stopPropagation()}>
+        <button onClick={onClose} className="absolute text-2xl text-gray-400 top-3 right-4 hover:text-gray-700 z-10">&times;</button>
+        <h2 className="text-2xl font-bold text-[#8B0000] mb-2">AIチャット</h2>
+        <p className="text-sm text-gray-500 text-center">
+          AIチャット機能は現在準備中です。
+          <br />
+          もうしばらくお待ちください。
+        </p>
       </section>
     </div>
   );
@@ -411,27 +550,33 @@ const GlobalStyles = () => (
     .loader { border-top-color: #8B0000; animation: spinner 1.2s linear infinite; }
     @keyframes spinner { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
     .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
-    @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1, transform: scale(1); } }
-    @keyframes gacha-roll {
-      0% { transform: translateY(-20px) scale(0.8); opacity: 0; }
-      25% { transform: translateY(0) scale(1); opacity: 1; }
-      75% { transform: translateY(0) scale(1); opacity: 1; }
-      100% { transform: translateY(20px) scale(0.8); opacity: 0; }
-    }
-    .animate-gacha-roll { 
-        display: inline-block;
-        animation: gacha-roll 0.08s ease-in-out infinite;
-    }
+    @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+    .animate-jump-in { animation: gacha-result 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
     @keyframes gacha-result {
       0% { transform: scale(0.5) rotate(-15deg); opacity: 0; }
       60% { transform: scale(1.2) rotate(5deg); opacity: 1; }
       80% { transform: scale(0.95) rotate(-2deg); }
       100% { transform: scale(1) rotate(0deg); opacity: 1; }
     }
-    .animate-gacha-result {
-        display: inline-block;
-        animation: gacha-result 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
   `}</style>
+);
+
+const GachaSelect = ({ value, onChange, options, placeholder }: {
+  value: string;
+  onChange: (e: React.ChangeEvent<HTMLSelectElement>) => void;
+  options: string[];
+  placeholder?: string;
+}) => (
+  <div className="relative">
+    <select value={value} onChange={onChange} className="block appearance-none w-full px-3 py-2 text-base text-gray-700 bg-gray-100 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-[#8B0000] focus:border-transparent">
+      {placeholder && <option value="">{placeholder}</option>}
+      {options.map(option => <option key={option} value={option}>{option}</option>)}
+    </select>
+    <div className="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none">
+      <svg className="w-5 h-5 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+      </svg>
+    </div>
+  </div>
 );
 
