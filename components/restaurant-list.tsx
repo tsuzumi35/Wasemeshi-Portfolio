@@ -786,8 +786,8 @@ export default function RestaurantList({ initialRestaurants, searchQuery }: { in
                           {/* Keywords */}
                           {restaurant.keywords && restaurant.keywords.length > 0 && (
                             <div className="flex flex-wrap gap-1 leading-tight pt-1 max-h-10 overflow-hidden">
-                              {restaurant.keywords.slice(0, 4).map((keyword) => (
-                                <Badge key={keyword} variant="outline" className="text-[10px] font-normal py-0 px-1.5 bg-gray-100 text-gray-600 border-gray-300">
+                              {restaurant.keywords.slice(0, 4).map((keyword, index) => (
+                                <Badge key={`${keyword}-${index}`} variant="outline" className="text-[10px] font-normal py-0 px-1.5 bg-gray-100 text-gray-600 border-gray-300">
                                   <TagIcon className="h-2.5 w-2.5 mr-0.5" />
                                   {keyword}
                                 </Badge>
