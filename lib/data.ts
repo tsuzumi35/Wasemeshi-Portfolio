@@ -2,9 +2,9 @@ import { db } from './firebase';
 import { collection, getDocs, QueryDocumentSnapshot, DocumentData } from 'firebase/firestore';
 import { Restaurant } from './types';
 
-export async function getRestaurants(): Promise<Restaurant[]> {
+export async function getRestaurants(query?: string): Promise<Restaurant[]> {
   const querySnapshot = await getDocs(collection(db, "restaurants"));
-  const restaurants = querySnapshot.docs.map((doc: QueryDocumentSnapshot<DocumentData>) => {
+  let restaurants = querySnapshot.docs.map((doc: QueryDocumentSnapshot<DocumentData>) => {
     const data = doc.data();
     return {
       id: doc.id,
@@ -31,6 +31,19 @@ export async function getRestaurants(): Promise<Restaurant[]> {
       rating: data.rating,
     } as Restaurant;
   });
+
+  if (query) {
+    const lowercasedQuery = query.toLowerCase();
+    restaurants = restaurants.filter(restaurant => {
+      return (
+        restaurant.name.toLowerCase().includes(lowercasedQuery) ||
+        restaurant.genreMain.toLowerCase().includes(lowercasedQuery) ||
+        restaurant.genreSub.toLowerCase().includes(lowercasedQuery) ||
+        (restaurant.keywords && restaurant.keywords.some(keyword => keyword.toLowerCase().includes(lowercasedQuery)))
+      );
+    });
+  }
+
   return restaurants;
 }
 
