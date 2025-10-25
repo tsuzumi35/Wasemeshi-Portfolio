@@ -1,27 +1,26 @@
 export interface Restaurant {
   id: string;
   name: string;
-  area?: string;
-  businessHours?: string;
-  genreMain?: string;
-  genreSub?: string;
-  hasOutlet?: boolean;
-  hasTakeout?: boolean;
-  hasWifi?: boolean;
-  holiday?: string;
-  paymentMethods?: string[];
-  lunchMaxPrice?: number;
-  dinnerMaxPrice?: number;
+  genreMain: string;
+  genreSub: string;
+  area: string;
   lunchMinPrice?: number;
+  lunchMaxPrice?: number;
   dinnerMinPrice?: number;
-  priceRangeLunchStr?: string;
-  priceRangeNightStr?: string;
-  slug?: string;
-  featuredMenus?: { name: string; price: number; description: string }[];
-  imageUrl?: string;
+  dinnerMaxPrice?: number;
+  businessHours: string;
+  holiday: string;
+  paymentMethods: string[];
+  hasOutlet: boolean;
+  hasTakeout: boolean;
+  hasWifi: boolean;
+  slug: string;
+  imageUrl: string;
+  priceRangeLunchStr: string;
+  priceRangeNightStr: string;
+  featuredMenus: { name: string; price: number }[];
+  keywords?: string[];
   rating?: number;
-  lat?: number;
-  lng?: number;
 }
 
 export interface Comment {

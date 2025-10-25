@@ -27,6 +27,8 @@ export async function getRestaurants(): Promise<Restaurant[]> {
       priceRangeLunchStr: data.price_range_lunch_str || '',
       priceRangeNightStr: data.price_range_night_str || '',
       featuredMenus: data.featured_menus || [],
+      keywords: data.keywords || [],
+      rating: data.rating,
     } as Restaurant;
   });
   return restaurants;

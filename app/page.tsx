@@ -28,6 +28,8 @@ import { Check, Filter } from "lucide-react"
 import { SunIcon } from "@/components/icons/SunIcon"
 import { MoonIcon } from "@/components/icons/MoonIcon"
 import { useBookmarks } from "@/lib/bookmark-context"
+import { TagIcon } from "@/components/icons/TagIcon"
+import { Badge } from "@/components/ui/badge"
 
 export default function HomePage() {
   const [restaurants, setRestaurants] = useState<Restaurant[]>([])
@@ -695,7 +697,7 @@ export default function HomePage() {
                       </div>
 
                       {/* Info */}
-                      <div className="min-w-0 flex flex-col gap-2 overflow-hidden pb-2">
+                      <div className="min-w-0 flex flex-col gap-0 overflow-hidden pb-2">
                         <div className="flex items-center justify-between">
                           <h4 className="font-bold text-gray-900 text-sm truncate pr-2">{restaurant.name}</h4>
                           <Button
@@ -712,7 +714,7 @@ export default function HomePage() {
                           </Button>
                         </div>
 
-                        <div className="space-y-1">
+                        <div className="flex flex-col gap-0">
                             <div className="flex items-baseline gap-x-1 leading-tight">
                               <div className="flex items-center gap-1.5 text-gray-800 flex-shrink-0 text-xs">
                                 <Star className="h-4 w-4 text-yellow-400 fill-current flex-none" />
@@ -731,7 +733,7 @@ export default function HomePage() {
                             </div>
 
                           {/* 3rd line: budgets (existing icons/values) */}
-                          <div className="flex items-center gap-x-2 text-[11px]">
+                          <div className="flex items-center gap-x-2 text-[11px] leading-tight">
                             <div className="flex items-center gap-1 text-gray-600">
                               <SunIcon className="h-3 w-3 flex-shrink-0" />
                               <span className="truncate">
@@ -746,10 +748,22 @@ export default function HomePage() {
                             </div>
                           </div>
                           {/* 4th line: genre */}
-                          <div className="text-gray-700 flex items-center gap-1 text-[11px]">
+                          <div className="text-gray-700 flex items-center gap-1 text-[11px] leading-tight">
                             <Utensils className="h-3 w-3 text-gray-600" />
                             <span className="truncate">{restaurant.genreMain}</span>
                           </div>
+
+                          {/* Keywords */}
+                          {restaurant.keywords && restaurant.keywords.length > 0 && (
+                            <div className="flex flex-wrap gap-1 leading-tight pt-1 max-h-10 overflow-hidden">
+                              {restaurant.keywords.slice(0, 4).map((keyword) => (
+                                <Badge key={keyword} variant="outline" className="text-[10px] font-normal py-0 px-1.5 bg-gray-100 text-gray-600 border-gray-300">
+                                  <TagIcon className="h-2.5 w-2.5 mr-0.5" />
+                                  {keyword}
+                                </Badge>
+                              ))}
+                            </div>
+                          )}
                         </div>
                       </div>
                     </div>
