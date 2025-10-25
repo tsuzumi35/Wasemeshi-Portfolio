@@ -27,6 +27,7 @@ import { useState, useEffect, useRef } from "react"
 import { Check, Filter } from "lucide-react"
 import { SunIcon } from "@/components/icons/SunIcon"
 import { MoonIcon } from "@/components/icons/MoonIcon"
+import { formatPriceRange } from "@/lib/utils"
 import { useBookmarks } from "@/lib/bookmark-context"
 import { TagIcon } from "@/components/icons/TagIcon"
 import { Badge } from "@/components/ui/badge"
@@ -416,7 +417,10 @@ export default function HomePage() {
                           <div>
                             <span className="text-gray-500"><SunIcon className="h-4 w-4 inline-block mr-1" /> ランチ：</span>
                             <span>
-                              {selectedBudget.lunch.min || "下限なし"}〜{selectedBudget.lunch.max || "上限なし"} 円
+                              {formatPriceRange(
+                                selectedBudget.lunch.min ? parseInt(selectedBudget.lunch.min) : null,
+                                selectedBudget.lunch.max ? parseInt(selectedBudget.lunch.max) : null
+                              )}
                             </span>
                           </div>
                         )}
@@ -424,7 +428,10 @@ export default function HomePage() {
                           <div>
                             <span className="text-gray-500"><MoonIcon className="h-4 w-4 inline-block mr-1" /> ディナー：</span>
                             <span>
-                              {selectedBudget.dinner.min || "下限なし"}〜{selectedBudget.dinner.max || "上限なし"} 円
+                              {formatPriceRange(
+                                selectedBudget.dinner.min ? parseInt(selectedBudget.dinner.min) : null,
+                                selectedBudget.dinner.max ? parseInt(selectedBudget.dinner.max) : null
+                              )}
                             </span>
                           </div>
                         )}
@@ -715,7 +722,7 @@ export default function HomePage() {
                         </div>
 
                         <div className="flex flex-col gap-0">
-                            <div className="flex items-baseline gap-x-1 leading-tight">
+                            <div className="flex items-center gap-x-1 leading-tight">
                               <div className="flex items-center gap-1.5 text-gray-800 flex-shrink-0 text-xs">
                                 <Star className="h-4 w-4 text-yellow-400 fill-current flex-none" />
                                 <span>{restaurant.rating ?? "0.0"}</span>
@@ -737,13 +744,13 @@ export default function HomePage() {
                             <div className="flex items-center gap-1 text-gray-600">
                               <SunIcon className="h-3 w-3 flex-shrink-0" />
                               <span className="truncate">
-                                {restaurant.lunchMinPrice?.toLocaleString()}〜{restaurant.lunchMaxPrice?.toLocaleString()}円
+                                {formatPriceRange(restaurant.lunchMinPrice, restaurant.lunchMaxPrice)}
                               </span>
                             </div>
                             <div className="flex items-center gap-1 text-gray-600">
                               <MoonIcon className="h-3 w-3 flex-shrink-0" />
                               <span className="truncate">
-                                {restaurant.dinnerMinPrice?.toLocaleString()}〜{restaurant.dinnerMaxPrice?.toLocaleString()}円
+                                {formatPriceRange(restaurant.dinnerMinPrice, restaurant.dinnerMaxPrice)}
                               </span>
                             </div>
                           </div>

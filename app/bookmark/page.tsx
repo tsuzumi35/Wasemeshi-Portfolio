@@ -8,6 +8,7 @@ import { ChevronLeft, Bookmark, Utensils, MapPin, Star } from "lucide-react"
 import { getRestaurants } from "@/lib/data"
 import { Restaurant } from "@/lib/types"
 import { useBookmarks } from "@/lib/bookmark-context"
+import { formatPriceRange } from "@/lib/utils"
 import { SunIcon } from "@/components/icons/SunIcon"
 import { MoonIcon } from "@/components/icons/MoonIcon"
 
@@ -135,14 +136,13 @@ export default function BookmarkPage() {
                               <div className="flex items-center gap-1 text-gray-600">
                                 <SunIcon className="h-3 w-3 flex-shrink-0" />
                                 <span className="truncate">
-                                  {restaurant.lunchMinPrice?.toLocaleString()}〜{restaurant.lunchMaxPrice?.toLocaleString()}円
+                                  {formatPriceRange(restaurant.lunchMinPrice, restaurant.lunchMaxPrice)}
                                 </span>
                               </div>
                               <div className="flex items-center gap-1 text-gray-600">
                                 <MoonIcon className="h-3 w-3 flex-shrink-0" />
                                 <span className="truncate">
-                                  {restaurant.dinnerMinPrice?.toLocaleString()}〜
-                                  {restaurant.dinnerMaxPrice?.toLocaleString()}円
+                                  {formatPriceRange(restaurant.dinnerMinPrice, restaurant.dinnerMaxPrice)}
                                 </span>
                               </div>
                             </div>
