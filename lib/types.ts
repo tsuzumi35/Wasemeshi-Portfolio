@@ -20,4 +20,17 @@ export interface Restaurant {
   featuredMenus?: { name: string; price: number; description: string }[];
   imageUrl?: string;
   rating?: number;
+  lat?: number;
+  lng?: number;
+}
+
+export interface Comment {
+  id: string;
+  restaurantId: string;
+  userId: string;
+  content: string;
+  createdAt: Date;
+  userName: string;
+  seatStatus?: 'available' | 'few' | 'full';
+  queueStatus?: 'none' | 'short' | 'medium' | 'long';
 }

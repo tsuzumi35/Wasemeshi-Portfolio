@@ -177,14 +177,15 @@ function MapContent() {
     };
   }, []);
 
-  const handlePostComment = useCallback((comment: Omit<CommentType, 'id' | 'userName' | 'timestamp' | 'text'>) => {
+  const handlePostComment = useCallback((comment: Omit<CommentType, 'id' | 'createdAt' | 'userName' | 'content' | 'userId'>) => {
     const dummyUserNames = ["わせだ太郎", "ひよし花子", "学生A", "グルメなBさん"];
     const newComment: CommentType = {
       ...comment,
       id: uuidv4(),
+      userId: `user-${Math.random().toString(36).substring(2, 9)}`,
       userName: dummyUserNames[Math.floor(Math.random() * dummyUserNames.length)],
-      timestamp: new Date().toLocaleString('ja-JP'),
-      text: '',
+      createdAt: new Date(),
+      content: `座席: ${comment.seatStatus}, 行列: ${comment.queueStatus}`,
     };
     setAllComments(prev => {
       const updatedComments = [...prev, newComment];
@@ -207,8 +208,8 @@ function MapContent() {
   };
 
   const filteredRestaurants = useMemo(() => restaurantsForMap.filter(restaurant =>
-    (restaurant.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    restaurant.genreMain.toLowerCase().includes(searchTerm.toLowerCase())) &&
+    ((restaurant.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (restaurant.genreMain || '').toLowerCase().includes(searchTerm.toLowerCase())) &&
     (!selectedGenre || restaurant.genreMain === selectedGenre) &&
     (!selectedArea || restaurant.area === selectedArea) &&
     (!selectedBudget || restaurant.priceRangeLunchStr === selectedBudget) &&
@@ -217,14 +218,14 @@ function MapContent() {
     (!detailedFilters.hasWifi || restaurant.hasWifi)
   ), [restaurantsForMap, searchTerm, selectedGenre, selectedArea, selectedBudget, detailedFilters]);
 
-  const genres = useMemo(() => Array.from(new Set(restaurantsForMap.map(r => r.genreMain))), [restaurantsForMap]);
-  const areas = useMemo(() => Array.from(new Set(restaurantsForMap.map(r => r.area))), [restaurantsForMap]);
-  const budgets = useMemo(() => Array.from(new Set(restaurantsForMap.map(r => r.priceRangeLunchStr).filter(Boolean))), [restaurantsForMap]);
+  const genres = useMemo(() => Array.from(new Set(restaurantsForMap.map(r => r.genreMain).filter((g): g is string => !!g))), [restaurantsForMap]);
+  const areas = useMemo(() => Array.from(new Set(restaurantsForMap.map(r => r.area).filter((a): a is string => !!a))), [restaurantsForMap]);
+  const budgets = useMemo(() => Array.from(new Set(restaurantsForMap.map(r => r.priceRangeLunchStr).filter((b): b is string => !!b))), [restaurantsForMap]);
 
   const restaurantsWithLatestComment = filteredRestaurants.map(restaurant => {
     const latestComment = allComments
       .filter(c => c.restaurantId === restaurant.id)
-      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())[0];
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
     return { ...restaurant, latestComment };
   });
   
@@ -296,7 +297,9 @@ function MapContent() {
 
       <GoogleMap mapContainerStyle={containerStyle} center={mapCenter} zoom={zoom} options={mapOptions}>
         {userLocation && <Marker position={userLocation} icon={userMarkerIcon} />}
-        {restaurantsWithLatestComment.map((r) => <OverlayView key={r.id} position={{ lat: r.lat, lng: r.lng }} mapPaneName={OverlayView.OVERLAY_MOUSE_TARGET} getPixelPositionOffset={(w, h) => ({ x: -(w / 2), y: -h })}><PoplandBubble restaurant={r} onClick={() => handleBubbleClick(r)} /></OverlayView>)}
+        {restaurantsWithLatestComment
+          .filter(r => r.lat != null && r.lng != null)
+          .map((r) => <OverlayView key={r.id} position={{ lat: r.lat!, lng: r.lng! }} mapPaneName={OverlayView.OVERLAY_MOUSE_TARGET} getPixelPositionOffset={(w, h) => ({ x: -(w / 2), y: -h })}><PoplandBubble restaurant={r} onClick={() => handleBubbleClick(r)} /></OverlayView>)}
       </GoogleMap>
       
       {isGachaModalOpen && <GachaModal onClose={() => setGachaModalOpen(false)} restaurants={restaurantsForGacha} />}
@@ -374,7 +377,7 @@ function CommentModal({ restaurant, comments, onClose, onPostComment }: {
   restaurant: RestaurantType;
   comments: CommentType[];
   onClose: () => void;
-  onPostComment: (comment: Omit<CommentType, 'id' | 'userName' | 'timestamp' | 'text'>) => void;
+  onPostComment: (comment: Omit<CommentType, 'id' | 'createdAt' | 'userName' | 'content' | 'userId'>) => void;
 }) {
   const [seatStatus, setSeatStatus] = useState<CommentType['seatStatus']>('available');
   const [queueStatus, setQueueStatus] = useState<CommentType['queueStatus']>('none');
@@ -408,12 +411,12 @@ function CommentModal({ restaurant, comments, onClose, onPostComment }: {
         </header>
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           {[...comments]
-            .sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime())
+            .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
             .map(comment => (
               <div key={comment.id} className="bg-gray-50 p-3 rounded-lg">
                 <div className="flex justify-between items-center mb-1">
                   <span className="font-semibold text-[#8B0000] text-sm">{comment.userName}</span>
-                  <span className="text-xs text-gray-400">{comment.timestamp}</span>
+                  <span className="text-xs text-gray-400">{new Date(comment.createdAt).toLocaleString('ja-JP')}</span>
                 </div>
                 <p className="text-gray-700 text-sm break-words">
                   {comment.seatStatus && comment.queueStatus
@@ -459,8 +462,8 @@ function GachaModal({ onClose, restaurants }: { onClose: () => void; restaurants
   const [isRolling, setIsRolling] = useState(false);
   const [rollingName, setRollingName] = useState<string | null>(null);
 
-  const genres = useMemo(() => Array.from(new Set(restaurants.map(r => r.genreMain))), [restaurants]);
-  const areas = useMemo(() => Array.from(new Set(restaurants.map(r => r.area))), [restaurants]);
+  const genres = useMemo(() => Array.from(new Set(restaurants.map(r => r.genreMain).filter(Boolean))) as string[], [restaurants]);
+  const areas = useMemo(() => Array.from(new Set(restaurants.map(r => r.area).filter(Boolean))) as string[], [restaurants]);
 
   const filteredRestaurants = useMemo(() => {
     const min = minBudget ? parseInt(minBudget, 10) : 0;
@@ -468,7 +471,7 @@ function GachaModal({ onClose, restaurants }: { onClose: () => void; restaurants
     return restaurants.filter(r => 
       (!selectedGenre || r.genreMain === selectedGenre) && 
       (!selectedArea || r.area === selectedArea) &&
-      (r.lunchMaxPrice >= min && r.lunchMinPrice <= max)
+      ((r.lunchMaxPrice ?? Infinity) >= min && (r.lunchMinPrice ?? 0) <= max)
     );
   }, [restaurants, selectedGenre, selectedArea, minBudget, maxBudget]);
 
