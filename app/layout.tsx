@@ -37,7 +37,7 @@ export default function RootLayout({
         <Suspense fallback={null} />
         <Analytics />
         <Script
-          src={`https://maps.googleapis.com/maps/api/js?key=${process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY}`}
+          src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAEA5jPVjfNUEOdO5v4ZEbb1qWAss5w3LI"
           strategy="beforeInteractive"
         />
       </body>

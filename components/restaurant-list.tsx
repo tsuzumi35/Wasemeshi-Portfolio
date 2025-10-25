@@ -96,23 +96,60 @@ export default function RestaurantList({ initialRestaurants, searchQuery }: { in
   useEffect(() => {
     if (userLocation && window.google && restaurants.length > 0) {
       const service = new google.maps.DistanceMatrixService()
-      const destinations = restaurants.map((r) => r.area).filter((a): a is string => !!a); // Assuming area can be used for distance calculation
+      const destinations = restaurants.map((r) => r.area).filter((a): a is string => !!a)
+      const MAX_DESTINATIONS_PER_REQUEST = 25 // API limit
 
-      service.getDistanceMatrix(
-        {
-          origins: [userLocation],
-          destinations: destinations,
-          travelMode: google.maps.TravelMode.WALKING,
-          unitSystem: google.maps.UnitSystem.METRIC,
-        },
-        (response, status) => {
-          if (status === "OK" && response) {
-            setDistanceData(response)
-          } else {
-            console.error("Distance Matrix request failed due to " + status)
+      const processChunks = async () => {
+        let allElements: google.maps.DistanceMatrixResponseElement[] = []
+        const destinationAddresses: string[] = []
+
+        for (let i = 0; i < destinations.length; i += MAX_DESTINATIONS_PER_REQUEST) {
+          const chunk = destinations.slice(i, i + MAX_DESTINATIONS_PER_REQUEST)
+
+          try {
+            const response = await new Promise<google.maps.DistanceMatrixResponse | null>((resolve, reject) => {
+              service.getDistanceMatrix(
+                {
+                  origins: [userLocation],
+                  destinations: chunk,
+                  travelMode: google.maps.TravelMode.WALKING,
+                  unitSystem: google.maps.UnitSystem.METRIC,
+                },
+                (response, status) => {
+                  if (status === "OK" && response) {
+                    resolve(response)
+                  } else {
+                    console.error("Distance Matrix request failed for a chunk due to " + status)
+                    resolve(null)
+                  }
+                },
+              )
+            })
+
+            if (response && response.rows[0]) {
+              allElements = [...allElements, ...response.rows[0].elements]
+              destinationAddresses.push(...response.destinationAddresses)
+            }
+          } catch (error) {
+            console.error("Error processing distance matrix chunk:", error)
           }
-        },
-      )
+        }
+
+        if (allElements.length > 0) {
+          const combinedResponse: google.maps.DistanceMatrixResponse = {
+            destinationAddresses: destinationAddresses,
+            originAddresses: distanceData?.originAddresses || [], // Keep original origins
+            rows: [
+              {
+                elements: allElements,
+              },
+            ],
+          }
+          setDistanceData(combinedResponse)
+        }
+      }
+
+      processChunks()
     }
   }, [userLocation, restaurants])
 
