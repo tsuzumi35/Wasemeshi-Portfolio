@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Home, Search, User } from "lucide-react"
+import { Home, MapPin, Search, User } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 export function TabBar() {
@@ -10,7 +10,8 @@ export function TabBar() {
 
   const tabs = [
     { href: "/", label: "ホーム", icon: Home },
-    { href: "/decide", label: "お店決め", icon: Search },
+    { href: "/search", label: "検索", icon: Search },
+    { href: "/decide", label: "お店決め", icon: MapPin },
     { href: "/mypage", label: "マイページ", icon: User },
   ]
 
@@ -28,8 +29,7 @@ export function TabBar() {
                 : "text-muted-foreground hover:text-primary"
             )}
           >
-            <tab.icon className="h-6 w-6 mb-1" />
-            <span>{tab.label}</span>
+            <tab.icon className="h-6 w-6" />
           </Link>
         ))}
       </div>
