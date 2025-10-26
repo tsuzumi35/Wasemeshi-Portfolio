@@ -17,7 +17,7 @@ export function TabBar() {
 
   return (
     <div className="fixed bottom-0 left-0 right-0 z-50 bg-background border-t">
-      <div className="flex justify-around h-16">
+      <div className="flex justify-around h-10">
         {tabs.map((tab) => (
           <Link
             key={tab.href}

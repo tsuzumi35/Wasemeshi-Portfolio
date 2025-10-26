@@ -5,18 +5,22 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export const formatPriceRange = (
-  minPrice?: number | null,
-  maxPrice?: number | null
-) => {
-  if ((!minPrice || minPrice === 0) && (!maxPrice || maxPrice === 0)) {
-    return "-";
+export function formatPriceRange(min: number | null, max: number | null): string {
+  if (min === null && max === null) return "価格情報なし"
+  if (min === 0 && max === null) return "価格情報なし"
+  const minPrice = min !== null && min > 0 ? `${min.toLocaleString()}円` : ""
+  const maxPrice = max !== null ? `${max.toLocaleString()}円` : ""
+
+  if (minPrice && maxPrice) {
+    if (minPrice === maxPrice) return minPrice
+    return `${minPrice}〜${maxPrice}`
   }
-  if (!minPrice || minPrice === 0) {
-    return `〜${maxPrice?.toLocaleString()}円`;
-  }
-  if (!maxPrice) {
-    return `${minPrice?.toLocaleString()}円〜`;
-  }
-  return `${minPrice?.toLocaleString()}〜${maxPrice?.toLocaleString()}円`;
-};
+  if (minPrice) return `${minPrice}〜`
+  if (maxPrice) return `〜${maxPrice}`
+  return "価格情報なし"
+}
+
+export function formatYen(value: number): string {
+  return `${value.toLocaleString()}円`
+}
+

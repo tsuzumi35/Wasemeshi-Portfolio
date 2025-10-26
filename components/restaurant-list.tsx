@@ -28,7 +28,8 @@ import { useState, useEffect, useRef } from "react"
 import { Check, Filter } from "lucide-react"
 import { SunIcon } from "@/components/icons/SunIcon"
 import { MoonIcon } from "@/components/icons/MoonIcon"
-import { formatPriceRange } from "@/lib/utils"
+import { Slider } from "@/components/ui/slider"
+import { formatPriceRange, formatYen } from "@/lib/utils"
 import { useBookmarks } from "@/lib/bookmark-context"
 import { TagIcon } from "@/components/icons/TagIcon"
 import { Badge } from "@/components/ui/badge"
@@ -51,11 +52,11 @@ export default function RestaurantList({ initialRestaurants, searchQuery }: { in
   const [budgetType, setBudgetType] = useState<"lunch" | "dinner">("lunch")
   const [selectedConditions, setSelectedConditions] = useState<string[]>([])
   const [selectedBudget, setSelectedBudget] = useState<{
-    lunch: { min: string; max: string }
-    dinner: { min: string; max: string }
+    lunch: [number, number]
+    dinner: [number, number]
   }>({
-    lunch: { min: "", max: "" },
-    dinner: { min: "", max: "" },
+    lunch: [0, 5000],
+    dinner: [0, 10000],
   })
   const genreRef = useRef<HTMLDivElement>(null)
   const areaRef = useRef<HTMLDivElement>(null)
@@ -264,22 +265,20 @@ export default function RestaurantList({ initialRestaurants, searchQuery }: { in
     }
 
     // Lunch budget filter
-    const lunchMin = selectedBudget.lunch.min ? parseInt(selectedBudget.lunch.min, 10) : null
-    const lunchMax = selectedBudget.lunch.max ? parseInt(selectedBudget.lunch.max, 10) : null
-    if (lunchMin !== null && restaurant.lunchMaxPrice && restaurant.lunchMaxPrice < lunchMin) {
+    const [lunchMin, lunchMax] = selectedBudget.lunch
+    if (lunchMin > 0 && restaurant.lunchMaxPrice && restaurant.lunchMaxPrice < lunchMin) {
       return false
     }
-    if (lunchMax !== null && restaurant.lunchMinPrice && restaurant.lunchMinPrice > lunchMax) {
+    if (lunchMax < 5000 && restaurant.lunchMinPrice && restaurant.lunchMinPrice > lunchMax) {
       return false
     }
 
     // Dinner budget filter
-    const dinnerMin = selectedBudget.dinner.min ? parseInt(selectedBudget.dinner.min, 10) : null
-    const dinnerMax = selectedBudget.dinner.max ? parseInt(selectedBudget.dinner.max, 10) : null
-    if (dinnerMin !== null && restaurant.dinnerMaxPrice && restaurant.dinnerMaxPrice < dinnerMin) {
+    const [dinnerMin, dinnerMax] = selectedBudget.dinner
+    if (dinnerMin > 0 && restaurant.dinnerMaxPrice && restaurant.dinnerMaxPrice < dinnerMin) {
       return false
     }
-    if (dinnerMax !== null && restaurant.dinnerMinPrice && restaurant.dinnerMinPrice > dinnerMax) {
+    if (dinnerMax < 10000 && restaurant.dinnerMinPrice && restaurant.dinnerMinPrice > dinnerMax) {
       return false
     }
 
@@ -337,14 +336,17 @@ export default function RestaurantList({ initialRestaurants, searchQuery }: { in
     )
   }
 
-  const handleBudgetChange = (e: React.ChangeEvent<HTMLInputElement>, type: "min" | "max") => {
-    const value = e.target.value
+  const handleBudgetChange = (value: [number, number]) => {
     setSelectedBudget((prev) => ({
       ...prev,
-      [budgetType]: {
-        ...prev[budgetType],
-        [type]: value,
-      },
+      [budgetType]: value,
+    }))
+  }
+
+  const setBudgetQuickly = (max: number) => {
+    setSelectedBudget((prev) => ({
+      ...prev,
+      [budgetType]: [prev[budgetType][0], max],
     }))
   }
 
@@ -360,8 +362,8 @@ export default function RestaurantList({ initialRestaurants, searchQuery }: { in
     setSelectedSubGenre(null)
     setSelectedArea(null)
     setSelectedBudget({
-      lunch: { min: "", max: "" },
-      dinner: { min: "", max: "" },
+      lunch: [0, 5000],
+      dinner: [0, 10000],
     })
     setSelectedConditions([])
     setShowSummaryDropdown(false)
@@ -377,8 +379,8 @@ export default function RestaurantList({ initialRestaurants, searchQuery }: { in
     if (selectedGenre) count += 1
     if (selectedSubGenre) count += 1
     if (selectedArea) count += 1
-    if (selectedBudget.lunch.min || selectedBudget.lunch.max) count += 1
-    if (selectedBudget.dinner.min || selectedBudget.dinner.max) count += 1
+    if (selectedBudget.lunch[0] > 0 || selectedBudget.lunch[1] < 5000) count += 1
+    if (selectedBudget.dinner[0] > 0 || selectedBudget.dinner[1] < 10000) count += 1
     count += selectedConditions.length
     return count
   })()
@@ -473,24 +475,24 @@ export default function RestaurantList({ initialRestaurants, searchQuery }: { in
                             <span>{selectedArea}</span>
                           </div>
                         )}
-                        {(selectedBudget.lunch.min || selectedBudget.lunch.max) && (
+                        {(selectedBudget.lunch[0] > 0 || selectedBudget.lunch[1] < 5000) && (
                           <div>
                             <span className="text-gray-500"><SunIcon className="h-4 w-4 inline-block mr-1" /> ランチ：</span>
                             <span>
                               {formatPriceRange(
-                                selectedBudget.lunch.min ? parseInt(selectedBudget.lunch.min) : null,
-                                selectedBudget.lunch.max ? parseInt(selectedBudget.lunch.max) : null
+                                selectedBudget.lunch[0],
+                                selectedBudget.lunch[1] === 5000 ? null : selectedBudget.lunch[1]
                               )}
                             </span>
                           </div>
                         )}
-                        {(selectedBudget.dinner.min || selectedBudget.dinner.max) && (
+                        {(selectedBudget.dinner[0] > 0 || selectedBudget.dinner[1] < 10000) && (
                           <div>
                             <span className="text-gray-500"><MoonIcon className="h-4 w-4 inline-block mr-1" /> ディナー：</span>
                             <span>
                               {formatPriceRange(
-                                selectedBudget.dinner.min ? parseInt(selectedBudget.dinner.min) : null,
-                                selectedBudget.dinner.max ? parseInt(selectedBudget.dinner.max) : null
+                                selectedBudget.dinner[0],
+                                selectedBudget.dinner[1] === 10000 ? null : selectedBudget.dinner[1]
                               )}
                             </span>
                           </div>
@@ -618,8 +620,8 @@ export default function RestaurantList({ initialRestaurants, searchQuery }: { in
                   )}
 
                   {category.id === "budget" && showBudgetDropdown && (
-                    <div className="absolute top-full left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-10 w-64">
-                      <div className="p-2">
+                    <div className="absolute top-full left-1/2 -translate-x-1/2 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-10 w-72">
+                      <div className="p-3">
                         <div className="flex mb-2 border-b">
                           <button
                             className={`flex-1 py-1 text-sm font-medium ${
@@ -642,22 +644,34 @@ export default function RestaurantList({ initialRestaurants, searchQuery }: { in
                             <MoonIcon className="h-4 w-4 inline-block mr-1" /> ディナー
                           </button>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <Input
-                            type="number"
-                            placeholder="下限なし"
-                            value={selectedBudget[budgetType].min}
-                            onChange={(e) => handleBudgetChange(e, "min")}
-                            className="text-sm"
+                        <div className="space-y-4 pt-2">
+                          <div className="text-center font-semibold text-lg text-gray-800">
+                            {formatYen(selectedBudget[budgetType][0])} -{" "}
+                            {selectedBudget[budgetType][1] === (budgetType === 'lunch' ? 5000 : 10000)
+                              ? "上限なし"
+                              : formatYen(selectedBudget[budgetType][1])}
+                          </div>
+                          <Slider
+                            value={selectedBudget[budgetType]}
+                            onValueChange={handleBudgetChange}
+                            min={0}
+                            max={budgetType === "lunch" ? 5000 : 10000}
+                            step={250}
+                            className="w-full"
                           />
-                          <span>〜</span>
-                          <Input
-                            type="number"
-                            placeholder="上限なし"
-                            value={selectedBudget[budgetType].max}
-                            onChange={(e) => handleBudgetChange(e, "max")}
-                            className="text-sm"
-                          />
+                          <div className="flex flex-wrap gap-2">
+                            {[500, 750, 1000, 1250, 1500].map((val) => (
+                              <Button
+                                key={val}
+                                variant="outline"
+                                size="sm"
+                                className="text-xs h-6"
+                                onClick={() => setBudgetQuickly(val)}
+                              >
+                                ~{formatYen(val)}
+                              </Button>
+                            ))}
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -804,13 +818,13 @@ export default function RestaurantList({ initialRestaurants, searchQuery }: { in
                             <div className="flex items-center gap-1 text-gray-600">
                               <SunIcon className="h-3 w-3 flex-shrink-0" />
                               <span className="truncate">
-                                {formatPriceRange(restaurant.lunchMinPrice, restaurant.lunchMaxPrice)}
+                                {formatPriceRange(restaurant.lunchMinPrice ?? null, restaurant.lunchMaxPrice ?? null)}
                               </span>
                             </div>
                             <div className="flex items-center gap-1 text-gray-600">
                               <MoonIcon className="h-3 w-3 flex-shrink-0" />
                               <span className="truncate">
-                                {formatPriceRange(restaurant.dinnerMinPrice, restaurant.dinnerMaxPrice)}
+                                {formatPriceRange(restaurant.dinnerMinPrice ?? null, restaurant.dinnerMaxPrice ?? null)}
                               </span>
                             </div>
                           </div>
