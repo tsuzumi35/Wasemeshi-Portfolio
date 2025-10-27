@@ -5,7 +5,8 @@ import { usePathname } from "next/navigation"
 import { Home, MapPin, Search, User } from "lucide-react"
 import { cn } from "@/lib/utils"
 
-export function TabBar() {
+// "export function TabBar()" を "export default function TabBar()" に変更
+export default function TabBar() {
   const pathname = usePathname()
 
   const tabs = [
