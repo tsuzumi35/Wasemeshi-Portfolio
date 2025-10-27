@@ -35,6 +35,8 @@ import { TagIcon } from "@/components/icons/TagIcon"
 import { Badge } from "@/components/ui/badge"
 
 export default function RestaurantList({ initialRestaurants, searchQuery }: { initialRestaurants: Restaurant[], searchQuery?: string }) {
+  // ...existing code...
+  // ...existing code...
   const router = useRouter()
   const [restaurants, setRestaurants] = useState<Restaurant[]>(initialRestaurants)
   const [inputValue, setInputValue] = useState(searchQuery || "")
@@ -55,8 +57,8 @@ export default function RestaurantList({ initialRestaurants, searchQuery }: { in
     lunch: [number, number]
     dinner: [number, number]
   }>({
-    lunch: [0, 5000],
-    dinner: [0, 10000],
+    lunch: [0, 1500],
+    dinner: [0, 3000],
   })
   const genreRef = useRef<HTMLDivElement>(null)
   const areaRef = useRef<HTMLDivElement>(null)
@@ -362,8 +364,8 @@ export default function RestaurantList({ initialRestaurants, searchQuery }: { in
     setSelectedSubGenre(null)
     setSelectedArea(null)
     setSelectedBudget({
-      lunch: [0, 5000],
-      dinner: [0, 10000],
+      lunch: [0, 1500],
+      dinner: [0, 3000],
     })
     setSelectedConditions([])
     setShowSummaryDropdown(false)
@@ -379,8 +381,9 @@ export default function RestaurantList({ initialRestaurants, searchQuery }: { in
     if (selectedGenre) count += 1
     if (selectedSubGenre) count += 1
     if (selectedArea) count += 1
-    if (selectedBudget.lunch[0] > 0 || selectedBudget.lunch[1] < 5000) count += 1
-    if (selectedBudget.dinner[0] > 0 || selectedBudget.dinner[1] < 10000) count += 1
+    // 予算が初期値（0~1500）以外の場合のみカウント
+    if (selectedBudget.lunch[0] !== 0 || selectedBudget.lunch[1] !== 1500) count += 1
+  if (selectedBudget.dinner[0] !== 0 || selectedBudget.dinner[1] !== 3000) count += 1
     count += selectedConditions.length
     return count
   })()
@@ -475,24 +478,24 @@ export default function RestaurantList({ initialRestaurants, searchQuery }: { in
                             <span>{selectedArea}</span>
                           </div>
                         )}
-                        {(selectedBudget.lunch[0] > 0 || selectedBudget.lunch[1] < 5000) && (
+                        {(selectedBudget.lunch[0] !== 0 || selectedBudget.lunch[1] !== 1500) && (
                           <div>
                             <span className="text-gray-500"><SunIcon className="h-4 w-4 inline-block mr-1" /> ランチ：</span>
                             <span>
                               {formatPriceRange(
                                 selectedBudget.lunch[0],
-                                selectedBudget.lunch[1] === 5000 ? null : selectedBudget.lunch[1]
+                                selectedBudget.lunch[1] === 1500 ? null : selectedBudget.lunch[1]
                               )}
                             </span>
                           </div>
                         )}
-                        {(selectedBudget.dinner[0] > 0 || selectedBudget.dinner[1] < 10000) && (
+                        {(selectedBudget.dinner[0] !== 0 || selectedBudget.dinner[1] !== 3000) && (
                           <div>
                             <span className="text-gray-500"><MoonIcon className="h-4 w-4 inline-block mr-1" /> ディナー：</span>
                             <span>
                               {formatPriceRange(
                                 selectedBudget.dinner[0],
-                                selectedBudget.dinner[1] === 10000 ? null : selectedBudget.dinner[1]
+                                selectedBudget.dinner[1] === 3000 ? null : selectedBudget.dinner[1]
                               )}
                             </span>
                           </div>
@@ -656,11 +659,14 @@ export default function RestaurantList({ initialRestaurants, searchQuery }: { in
                             onValueChange={handleBudgetChange}
                             min={0}
                             max={budgetType === "lunch" ? 5000 : 10000}
-                            step={250}
+                            step={budgetType === "lunch" ? 250 : 500}
                             className="w-full"
                           />
                           <div className="flex flex-wrap gap-2">
-                            {[500, 750, 1000, 1250, 1500].map((val) => (
+                            {(budgetType === "lunch"
+                              ? [500, 750, 1000, 1250, 1500]
+                              : [2000, 2500, 3000, 3500, 4000]
+                            ).map((val) => (
                               <Button
                                 key={val}
                                 variant="outline"
