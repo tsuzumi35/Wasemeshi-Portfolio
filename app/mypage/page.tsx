@@ -3,38 +3,58 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { X, FileText, Shield, Mail, Pencil, Send } from "lucide-react"
-import React, { useState } from "react"
+import React, { useState, useEffect } from "react"
+import { useSession } from "next-auth/react"
+import LoginButton from "@/components/login-button" // 1. LoginButtonをインポート
 
 // --- メインコンポーネント ---
 export default function MyPage() {
-  const [nickname, setNickname] = useState("わせメシ太郎")
+  // 2. useSessionフックでセッション情報を取得
+  const { data: session, status } = useSession()
+
+  const [nickname, setNickname] = useState("ゲスト")
   const [isEditing, setIsEditing] = useState(false)
   const [editingNickname, setEditingNickname] = useState(nickname)
   const [isTermsModalOpen, setIsTermsModalOpen] = useState(false)
   const [isPrivacyPolicyModalOpen, setIsPrivacyPolicyModalOpen] = useState(false)
   const [isContactModalOpen, setIsContactModalOpen] = useState(false)
 
+  // 3. セッション情報が読み込まれたら、ニックネームのstateを更新
+  useEffect(() => {
+    if (session?.user?.name) {
+      setNickname(session.user.name)
+      setEditingNickname(session.user.name)
+    }
+  }, [session])
+
   const handleEditStart = () => {
-    setEditingNickname(nickname);
-    setIsEditing(true);
-  };
+    setEditingNickname(nickname)
+    setIsEditing(true)
+  }
 
   const handleSave = () => {
     if (editingNickname.trim()) {
-      setNickname(editingNickname.trim());
+      setNickname(editingNickname.trim())
     }
-    setIsEditing(false);
-  };
+    setIsEditing(false)
+  }
 
   const handleCancel = () => {
-    setIsEditing(false);
-  };
+    setIsEditing(false)
+  }
+
+  // 4. セッション情報の読み込み中はローディング表示
+  if (status === "loading") {
+    return <div className="min-h-screen flex items-center justify-center">読み込み中...</div>
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans">
       <header className="bg-white/80 backdrop-blur-sm border-b border-slate-200 px-4 py-4 sticky top-0 z-20">
         <div className="max-w-4xl mx-auto flex items-center justify-between">
           <h1 className="text-2xl font-bold text-[#8B0000]">マイページ</h1>
+          {/* 5. LoginButtonコンポーネントを配置 */}
+          <LoginButton />
         </div>
       </header>
 
@@ -42,7 +62,12 @@ export default function MyPage() {
         <div className="max-w-4xl mx-auto space-y-6">
           <Card className="overflow-hidden shadow-md bg-white rounded-2xl">
             <CardContent className="p-5 flex items-center gap-5">
-              <img src={`https://placehold.co/100x100/E9D5D5/8B0000?text=${nickname.charAt(0)}`} alt="Avatar" className="w-20 h-20 rounded-full border-4 border-white shadow-lg" />
+              {/* 6. ユーザーのプロフィール画像を表示 (なければプレースホルダー) */}
+              <img
+                src={session?.user?.image || `https://placehold.co/100x100/E9D5D5/8B0000?text=${nickname.charAt(0)}`}
+                alt="Avatar"
+                className="w-20 h-20 rounded-full border-4 border-white shadow-lg"
+              />
               <div className="flex-grow">
                 {isEditing ? (
                   <div className="space-y-3">
@@ -54,14 +79,24 @@ export default function MyPage() {
                       autoFocus
                     />
                     <div className="flex gap-2">
-                      <Button size="sm" onClick={handleSave} className="bg-[#8B0000] hover:bg-[#7a0000]">保存</Button>
-                      <Button size="sm" variant="outline" onClick={handleCancel}>キャンセル</Button>
+                      <Button size="sm" onClick={handleSave} className="bg-[#8B0000] hover:bg-[#7a0000]">
+                        保存
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={handleCancel}>
+                        キャンセル
+                      </Button>
                     </div>
                   </div>
                 ) : (
                   <div className="flex items-center gap-3">
+                    {/* 7. ユーザーの名前を表示 */}
                     <h2 className="text-2xl font-bold text-slate-800">{nickname}</h2>
-                    <Button variant="ghost" size="icon" className="h-9 w-9 text-slate-500 hover:bg-slate-100 hover:text-slate-800" onClick={handleEditStart}>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-9 w-9 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                      onClick={handleEditStart}
+                    >
                       <Pencil className="h-5 w-5" />
                     </Button>
                   </div>
@@ -70,16 +105,17 @@ export default function MyPage() {
               </div>
             </CardContent>
           </Card>
-          
+
           <Card className="shadow-md bg-white rounded-2xl">
-            <CardHeader><CardTitle className="text-xl text-slate-800">サポート</CardTitle></CardHeader>
+            <CardHeader>
+              <CardTitle className="text-xl text-slate-800">サポート</CardTitle>
+            </CardHeader>
             <CardContent className="divide-y divide-slate-200 px-2">
-                <ListItem icon={<FileText />} text="利用規約" onClick={() => setIsTermsModalOpen(true)} />
-                <ListItem icon={<Shield />} text="プライバシーポリシー" onClick={() => setIsPrivacyPolicyModalOpen(true)} />
-                <ListItem icon={<Mail />} text="お問い合わせ" onClick={() => setIsContactModalOpen(true)} />
+              <ListItem icon={<FileText />} text="利用規約" onClick={() => setIsTermsModalOpen(true)} />
+              <ListItem icon={<Shield />} text="プライバシーポリシー" onClick={() => setIsPrivacyPolicyModalOpen(true)} />
+              <ListItem icon={<Mail />} text="お問い合わせ" onClick={() => setIsContactModalOpen(true)} />
             </CardContent>
           </Card>
-
         </div>
       </main>
 
@@ -91,6 +127,8 @@ export default function MyPage() {
   )
 }
 
+// --- ListItem, Modal, GlobalStylesコンポーネントは変更なし ---
+// (以下、元のコードをそのまま貼り付けてください)
 const ListItem = ({ icon, text, onClick }: { icon: React.ReactNode; text: string; onClick: () => void; }) => (
     <div onClick={onClick} className="py-4 px-4 flex justify-between items-center cursor-pointer hover:bg-slate-50 transition-colors duration-200 rounded-lg">
         <div className="flex items-center gap-4">
@@ -99,8 +137,6 @@ const ListItem = ({ icon, text, onClick }: { icon: React.ReactNode; text: string
         </div>
     </div>
 );
-
-// --- モーダルコンポーネント ---
 
 const ModalBase = ({ children, onClose, title }: { children: React.ReactNode; onClose: () => void; title: string; }) => (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm animate-fade-in" onClick={onClose}>
