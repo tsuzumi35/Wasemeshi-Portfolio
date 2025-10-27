@@ -87,7 +87,8 @@ const mockRestaurantsForMap: RestaurantType[] = [
 const containerStyle = { width: "100%", height: "100%" };
 const mapOptions = {
   disableDefaultUI: true,
-  zoomControl: true,
+  zoomControl: false, // true から false に変更してボタンを非表示に
+  gestureHandling: "greedy", // この行を追加して1本指操作を有効に
   styles: [
     { stylers: [{ saturation: -80 }, { lightness: 20 }] },
     { featureType: "poi.business", stylers: [{ visibility: "off" }] },
@@ -553,7 +554,7 @@ const GlobalStyles = () => (
     .loader { border-top-color: #8B0000; animation: spinner 1.2s linear infinite; }
     @keyframes spinner { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
     .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
-    @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+    @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1, transform: scale(1); } }
     .animate-jump-in { animation: gacha-result 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
     @keyframes gacha-result {
       0% { transform: scale(0.5) rotate(-15deg); opacity: 0; }
