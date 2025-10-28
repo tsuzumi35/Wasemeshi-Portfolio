@@ -21,6 +21,8 @@ export interface Restaurant {
   featuredMenus: { name: string; price: number }[];
   keywords?: string[];
   rating?: number;
+  lat?: number;
+  lng?: number;
 }
 
 export interface Comment {

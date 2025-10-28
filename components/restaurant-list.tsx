@@ -15,6 +15,7 @@ import {
   ArrowUpDown,
   SlidersHorizontal,
   X,
+  Coins, // Import Coins icon
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -225,7 +226,7 @@ export default function RestaurantList({ initialRestaurants, searchQuery }: { in
     {
       id: "budget",
       label: "予算",
-      icon: Clock,
+      icon: Coins, // Updated from Clock to Coins
       onClick: () => {
         setShowBudgetDropdown(!showBudgetDropdown)
         setShowGenreDropdown(false)

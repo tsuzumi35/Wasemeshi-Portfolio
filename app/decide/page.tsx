@@ -6,6 +6,18 @@ import { v4 as uuidv4 } from 'uuid';
 import { Search, Dice5, MessageSquare } from "lucide-react";
 import { getRestaurants } from "../../lib/data";
 import type { Restaurant as RestaurantType, Comment as CommentType } from "../../lib/types";
+import {
+  Zap,
+  ShoppingBag,
+  Wifi,
+} from "lucide-react";
+import { Slider } from "@/components/ui/slider";
+import { BookmarkIcon } from "@/components/icons/BookmarkIcon";
+import { TagIcon } from "@/components/icons/TagIcon";
+import { SunIcon } from "@/components/icons/SunIcon";
+import { MoonIcon } from "@/components/icons/MoonIcon";
+import { Utensils, MapPin, Coins } from "lucide-react";
+import { SlidersHorizontal } from "lucide-react";
 
 // --- モックデータ（マップ表示用） ---
 const mockRestaurantsForMap: RestaurantType[] = [
@@ -129,8 +141,19 @@ function MapContent() {
   const [activeFilter, setActiveFilter] = useState<string | null>(null);
   const [selectedGenre, setSelectedGenre] = useState<string | null>(null);
   const [selectedArea, setSelectedArea] = useState<string | null>(null);
-  const [selectedBudget, setSelectedBudget] = useState<string | null>(null);
-  const [detailedFilters, setDetailedFilters] = useState({
+  const [selectedBudget, setSelectedBudget] = useState<{
+    lunch: [number, number];
+    dinner: [number, number];
+  }>({
+    lunch: [0, 1500],
+    dinner: [0, 3000],
+  });
+  const [budgetType, setBudgetType] = useState<'lunch' | 'dinner'>('lunch');
+  const [detailedFilters, setDetailedFilters] = useState<{
+    hasOutlet: boolean;
+    hasTakeout: boolean;
+    hasWifi: boolean;
+  }>({
     hasOutlet: false,
     hasTakeout: false,
     hasWifi: false,
@@ -205,19 +228,40 @@ function MapContent() {
   };
 
   const handleDetailedFilterChange = (filter: keyof typeof detailedFilters) => {
-    setDetailedFilters(prev => ({ ...prev, [filter]: !prev[filter] }));
+    setDetailedFilters((prev) => ({ ...prev, [filter]: !prev[filter] }));
   };
 
-  const filteredRestaurants = useMemo(() => restaurantsForMap.filter(restaurant =>
-    ((restaurant.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (restaurant.genreMain || '').toLowerCase().includes(searchTerm.toLowerCase())) &&
-    (!selectedGenre || restaurant.genreMain === selectedGenre) &&
-    (!selectedArea || restaurant.area === selectedArea) &&
-    (!selectedBudget || restaurant.priceRangeLunchStr === selectedBudget) &&
-    (!detailedFilters.hasOutlet || restaurant.hasOutlet) &&
-    (!detailedFilters.hasTakeout || restaurant.hasTakeout) &&
-    (!detailedFilters.hasWifi || restaurant.hasWifi)
-  ), [restaurantsForMap, searchTerm, selectedGenre, selectedArea, selectedBudget, detailedFilters]);
+  const handleBudgetChange = (value: [number, number]) => {
+    setSelectedBudget((prev) => ({
+      ...prev,
+      [budgetType]: value,
+    }));
+  };
+
+  const filteredRestaurants = useMemo(() => {
+    return restaurantsForMap.filter((restaurant) => {
+      const [minBudget, maxBudget] = selectedBudget[budgetType];
+
+      // Check if the restaurant's budget matches the selected range
+      if (budgetType === 'lunch') {
+        return (
+          restaurant.lunchMinPrice != null &&
+          restaurant.lunchMaxPrice != null &&
+          restaurant.lunchMinPrice >= minBudget &&
+          restaurant.lunchMaxPrice <= maxBudget
+        );
+      } else if (budgetType === 'dinner') {
+        return (
+          restaurant.dinnerMinPrice != null &&
+          restaurant.dinnerMaxPrice != null &&
+          restaurant.dinnerMinPrice >= minBudget &&
+          restaurant.dinnerMaxPrice <= maxBudget
+        );
+      }
+
+      return true; // Default to true if no budget type is selected
+    });
+  }, [restaurantsForMap, selectedBudget, budgetType]);
 
   const genres = useMemo(() => Array.from(new Set(restaurantsForMap.map(r => r.genreMain).filter((g): g is string => !!g))), [restaurantsForMap]);
   const areas = useMemo(() => Array.from(new Set(restaurantsForMap.map(r => r.area).filter((a): a is string => !!a))), [restaurantsForMap]);
@@ -227,7 +271,12 @@ function MapContent() {
     const latestComment = allComments
       .filter(c => c.restaurantId === restaurant.id)
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
-    return { ...restaurant, latestComment };
+    return {
+      ...restaurant,
+      latestComment,
+      lat: restaurant.lat, // Ensure lat exists
+      lng: restaurant.lng, // Ensure lng exists
+    };
   });
   
   const userMarkerIcon = {
@@ -240,54 +289,293 @@ function MapContent() {
     rotation: heading || 0,
   };
 
+  const genreOptions = [
+    "日本食",
+    "麺類",
+    "中華料理",
+    "フレンチ・イタリアン",
+    "アジア料理",
+    "チェーン店",
+    "弁当",
+    "カフェ",
+    "パン・スイーツ",
+    "居酒屋",
+  ];
+
+  const areaOptions = ["早稲田・戸山"];
+
+  const specialConditions = [
+    { id: "hasOutlet", label: "充電可能", icon: Zap },
+    { id: "hasTakeout", label: "テイクアウトあり", icon: ShoppingBag },
+    { id: "hasWifi", label: "無料Wi-Fiあり", icon: Wifi },
+  ];
+
+  const appliedCount = (() => {
+    let count = 0;
+    if (selectedGenre) count += 1;
+    if (selectedArea) count += 1;
+    if (selectedBudget.lunch[0] !== 0 || selectedBudget.lunch[1] !== 1500) count += 1;
+    if (selectedBudget.dinner[0] !== 0 || selectedBudget.dinner[1] !== 3000) count += 1;
+    count += Object.values(detailedFilters).filter(Boolean).length;
+    return count;
+  })();
+
+  // Add dropdowns and sliders for genre, budget, area, and detailed conditions
   return (
     <div className="relative w-screen h-screen overflow-hidden font-sans">
       <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10 w-[90%] max-w-sm flex flex-col gap-2" ref={filterRef}>
-        <div className="relative">
-          <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none"><Search className="h-5 w-5 text-gray-400" /></div>
-          <input type="text" placeholder="お店やジャンルを検索" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="w-full pl-12 pr-4 py-3 text-base border-none bg-white rounded-full shadow-lg focus:ring-2 focus:ring-[#8B0000] focus:outline-none"/>
-        </div>
-        <div className="grid grid-cols-4 gap-2">
-            <FilterButton text="ジャンル" onClick={() => handleFilterButtonClick('genre')} isActive={activeFilter === 'genre'} />
-            <FilterButton text="予算" onClick={() => handleFilterButtonClick('budget')} isActive={activeFilter === 'budget'} />
-            <FilterButton text="エリア" onClick={() => handleFilterButtonClick('area')} isActive={activeFilter === 'area'} />
-            <FilterButton text="詳細条件" onClick={() => handleFilterButtonClick('details')} isActive={activeFilter === 'details'} />
-        </div>
-        
-        {activeFilter && (
-            <div className="bg-white rounded-xl shadow-lg p-4 mt-1 animate-fade-in">
-                {activeFilter === 'genre' && (
-                    <div className="flex flex-wrap gap-2">
-                        {genres.map(g => <button key={g} onClick={() => { setSelectedGenre(g === selectedGenre ? null : g); setActiveFilter(null); }} className={`px-3 py-1 text-sm rounded-full ${selectedGenre === g ? 'bg-[#8B0000] text-white' : 'bg-gray-200 text-gray-700'}`}>{g}</button>)}
-                    </div>
-                )}
-                {activeFilter === 'budget' && (
-                    <div className="flex flex-wrap gap-2">
-                        {budgets.map(b => <button key={b} onClick={() => { setSelectedBudget(b === selectedBudget ? null : b); setActiveFilter(null); }} className={`px-3 py-1 text-sm rounded-full ${selectedBudget === b ? 'bg-[#8B0000] text-white' : 'bg-gray-200 text-gray-700'}`}>{b}</button>)}
-                    </div>
-                )}
-                {activeFilter === 'area' && (
-                    <div className="flex flex-wrap gap-2">
-                        {areas.map(a => <button key={a} onClick={() => { setSelectedArea(a === selectedArea ? null : a); setActiveFilter(null); }} className={`px-3 py-1 text-sm rounded-full ${selectedArea === a ? 'bg-[#8B0000] text-white' : 'bg-gray-200 text-gray-700'}`}>{a}</button>)}
-                    </div>
-                )}
-                {activeFilter === 'details' && (
-                    <div className="flex flex-col gap-2">
-                        <label className="flex items-center gap-2 cursor-pointer">
-                            <input type="checkbox" checked={detailedFilters.hasOutlet} onChange={() => handleDetailedFilterChange('hasOutlet')} className="form-checkbox h-4 w-4 text-[#8B0000] rounded focus:ring-[#8B0000]" />
-                            <span className="text-sm text-gray-700">充電可能</span>
-                        </label>
-                        <label className="flex items-center gap-2 cursor-pointer">
-                            <input type="checkbox" checked={detailedFilters.hasTakeout} onChange={() => handleDetailedFilterChange('hasTakeout')} className="form-checkbox h-4 w-4 text-[#8B0000] rounded focus:ring-[#8B0000]" />
-                            <span className="text-sm text-gray-700">テイクアウトあり</span>
-                        </label>
-                        <label className="flex items-center gap-2 cursor-pointer">
-                            <input type="checkbox" checked={detailedFilters.hasWifi} onChange={() => handleDetailedFilterChange('hasWifi')} className="form-checkbox h-4 w-4 text-[#8B0000] rounded focus:ring-[#8B0000]" />
-                            <span className="text-sm text-gray-700">無料Wi-Fiあり</span>
-                        </label>
-                    </div>
-                )}
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+              <Search className="h-5 w-5 text-gray-400" />
             </div>
+            <input
+              type="text"
+              placeholder="キーワード・料理名で検索"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-12 pr-4 py-2 text-sm border-none bg-white rounded-full shadow-lg focus:ring-2 focus:ring-[#8B0000] focus:outline-none" // Further reduced vertical padding and font size
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="relative">
+              <button
+                onClick={() => setActiveFilter("summary")}
+                className="flex items-center justify-center w-8 h-8 bg-white rounded-full shadow-md text-[#8B0000] hover:text-[#660000] relative" // Further adjusted size to match search bar
+              >
+                <SlidersHorizontal className="h-4 w-4" />
+                {appliedCount > 0 && (
+                  <span className="absolute -top-1 -right-1 inline-flex items-center justify-center rounded-full bg-[#8B0000] text-white text-[9px] leading-none h-4 min-w-4">
+                    {appliedCount}
+                  </span>
+                )}
+              </button>
+              {activeFilter === "summary" && (
+                <div className="absolute right-0 mt-1 w-64 bg-white border border-gray-200 rounded-lg shadow-lg z-20">
+                  <div className="p-2 space-y-2 max-h-80 overflow-auto text-sm">
+                    <div className="font-medium text-gray-800">選択中の条件</div>
+                    <div className="space-y-1 text-gray-700">
+                      {selectedGenre && (
+                        <div>
+                          <span className="text-gray-500">ジャンル：</span>
+                          <span>{selectedGenre}</span>
+                        </div>
+                      )}
+                      {selectedArea && (
+                        <div>
+                          <span className="text-gray-500">エリア：</span>
+                          <span>{selectedArea}</span>
+                        </div>
+                      )}
+                      {(selectedBudget.lunch[0] !== 0 || selectedBudget.lunch[1] !== 1500) && (
+                        <div>
+                          <span className="text-gray-500"><SunIcon className="h-4 w-4 inline-block mr-1" /> ランチ：</span>
+                          <span>
+                            {selectedBudget.lunch[0]}円 - {selectedBudget.lunch[1]}円
+                          </span>
+                        </div>
+                      )}
+                      {(selectedBudget.dinner[0] !== 0 || selectedBudget.dinner[1] !== 3000) && (
+                        <div>
+                          <span className="text-gray-500"><MoonIcon className="h-4 w-4 inline-block mr-1" /> ディナー：</span>
+                          <span>
+                            {selectedBudget.dinner[0]}円 - {selectedBudget.dinner[1]}円
+                          </span>
+                        </div>
+                      )}
+                      {Object.entries(detailedFilters).filter(([, value]) => value).map(([key]) => (
+                        <div key={key}>
+                          <span className="text-gray-500">条件：</span>
+                          <span>{specialConditions.find((c) => c.id === key)?.label}</span>
+                        </div>
+                      ))}
+                      {appliedCount === 0 && <div className="text-gray-400">未選択</div>}
+                    </div>
+                    <div className="pt-2 border-t flex items-center justify-between">
+                      <button
+                        onClick={() => {
+                          setSelectedGenre(null);
+                          setSelectedArea(null);
+                          setSelectedBudget({ lunch: [0, 1500], dinner: [0, 3000] });
+                          setDetailedFilters({ hasOutlet: false, hasTakeout: false, hasWifi: false });
+                          setActiveFilter(null);
+                        }}
+                        className="text-xs text-gray-700 hover:underline"
+                      >
+                        全てクリア
+                      </button>
+                      <button
+                        onClick={() => setActiveFilter(null)}
+                        className="text-xs text-[#8B0000] hover:underline"
+                      >
+                        閉じる
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+            <button
+              onClick={() => console.log("Bookmark clicked")}
+              className="flex items-center justify-center w-8 h-8 bg-white rounded-full shadow-md text-[#8B0000] hover:text-[#660000]" // Further adjusted size to match search bar
+            >
+              <BookmarkIcon className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+        <div className="grid grid-cols-4 gap-4">
+          <button
+            onClick={() => handleFilterButtonClick("genre")}
+            className={`flex flex-col items-center justify-center px-4 py-2 rounded-full shadow-md transition-all ${
+              activeFilter === "genre" ? "bg-[#8B0000] text-white" : "bg-white text-[#8B0000]"
+            }`}
+          >
+            <span className="text-[#8B0000]">
+      <Utensils className="h-4 w-4" />
+    </span>
+            <span className="text-[10px] font-medium whitespace-nowrap">ジャンル</span>
+          </button>
+          <button
+            onClick={() => handleFilterButtonClick("budget")}
+            className={`flex flex-col items-center justify-center px-4 py-2 rounded-full shadow-md transition-all ${
+              activeFilter === "budget" ? "bg-[#8B0000] text-white" : "bg-white text-[#8B0000]"
+            }`}
+          >
+            <span className="text-[#8B0000]">
+      <Coins className="h-4 w-4" />
+    </span>
+            <span className="text-[10px] font-medium whitespace-nowrap">予算</span>
+          </button>
+          <button
+            onClick={() => handleFilterButtonClick("area")}
+            className={`flex flex-col items-center justify-center px-4 py-2 rounded-full shadow-md transition-all ${
+              activeFilter === "area" ? "bg-[#8B0000] text-white" : "bg-white text-[#8B0000]"
+            }`}
+          >
+            <span className="text-[#8B0000]">
+      <MapPin className="h-4 w-4" />
+    </span>
+            <span className="text-[10px] font-medium whitespace-nowrap">エリア</span>
+          </button>
+          <button
+            onClick={() => handleFilterButtonClick("details")}
+            className={`flex flex-col items-center justify-center px-4 py-2 rounded-full shadow-md transition-all ${
+              activeFilter === "details" ? "bg-[#8B0000] text-white" : "bg-white text-[#8B0000]"
+            }`}
+          >
+            <span className="text-[#8B0000]">
+      <SlidersHorizontal className="h-4 w-4" />
+    </span>
+            <span className="text-[10px] font-medium whitespace-nowrap">詳細条件</span>
+          </button>
+        </div>
+
+        {activeFilter && (
+          <div className="bg-white rounded-xl shadow-lg p-4 mt-1 animate-fade-in">
+            {activeFilter === "genre" && (
+              <div className="flex flex-wrap gap-2">
+                {genreOptions.map((genre) => (
+                  <button
+                    key={genre}
+                    onClick={() => {
+                      setSelectedGenre(genre === selectedGenre ? null : genre);
+                      setActiveFilter(null);
+                    }}
+                    className={`px-3 py-1 text-sm rounded-full ${
+                      selectedGenre === genre
+                        ? "bg-[#8B0000] text-white"
+                        : "bg-gray-200 text-gray-700"
+                    }`}
+                  >
+                    {genre}
+                  </button>
+                ))}
+              </div>
+            )}
+            {activeFilter === "budget" && (
+              <div className="flex flex-col gap-4">
+                <div className="flex justify-center gap-4">
+                  <button
+                    onClick={() => setBudgetType("lunch")}
+                    className={`px-4 py-2 rounded-full font-semibold text-sm transition-all ${
+                      budgetType === "lunch" ? "bg-[#8B0000] text-white" : "bg-gray-200 text-gray-700"
+                    }`}
+                  >
+                    ランチ
+                  </button>
+                  <button
+                    onClick={() => setBudgetType("dinner")}
+                    className={`px-4 py-2 rounded-full font-semibold text-sm transition-all ${
+                      budgetType === "dinner" ? "bg-[#8B0000] text-white" : "bg-gray-200 text-gray-700"
+                    }`}
+                  >
+                    ディナー
+                  </button>
+                </div>
+                <div className="text-center font-bold text-lg">
+                  {selectedBudget[budgetType][0]}円 - {selectedBudget[budgetType][1]}円
+                </div>
+                <Slider
+                  value={selectedBudget[budgetType]}
+                  onValueChange={handleBudgetChange}
+                  min={0}
+                  max={budgetType === "lunch" ? 5000 : 10000}
+                  step={budgetType === "lunch" ? 250 : 500}
+                  className="w-full"
+                />
+                <div className="flex flex-wrap gap-2 justify-center">
+                  {[500, 750, 1000, 1250, 1500].map((value) => (
+                    <button
+                      key={value}
+                      onClick={() => handleBudgetChange([0, value])}
+                      className={`px-3 py-1 text-sm rounded-full ${
+                        selectedBudget[budgetType][1] === value
+                          ? "bg-[#8B0000] text-white"
+                          : "bg-gray-200 text-gray-700"
+                      }`}
+                    >
+                      ~{value}円
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {activeFilter === "area" && (
+              <div className="flex flex-wrap gap-2">
+                {areaOptions.map((area) => (
+                  <button
+                    key={area}
+                    onClick={() => {
+                      setSelectedArea(area === selectedArea ? null : area);
+                      setActiveFilter(null);
+                    }}
+                    className={`px-3 py-1 text-sm rounded-full ${
+                      selectedArea === area
+                        ? "bg-[#8B0000] text-white"
+                        : "bg-gray-200 text-gray-700"
+                    }`}
+                  >
+                    {area}
+                  </button>
+                ))}
+              </div>
+            )}
+            {activeFilter === "details" && (
+              <div className="flex flex-col gap-2">
+                {specialConditions.map((condition) => (
+                  <label key={condition.id} className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={detailedFilters[condition.id as keyof typeof detailedFilters]}
+                      onChange={() => handleDetailedFilterChange(condition.id as keyof typeof detailedFilters)}
+                      className="form-checkbox h-4 w-4 text-[#8B0000] rounded focus:ring-[#8B0000]"
+                    />
+                    <span className="text-sm text-gray-700">{condition.label}</span>
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
         )}
       </div>
 
@@ -296,11 +584,25 @@ function MapContent() {
         <FloatingButton icon={<MessageSquare size={20} />} text="AIチャット" onClick={() => setChatModalOpen(true)} />
       </div>
 
-      <GoogleMap mapContainerStyle={containerStyle} center={mapCenter} zoom={zoom} options={mapOptions}>
+      <GoogleMap
+        mapContainerStyle={containerStyle}
+        center={mapCenter}
+        zoom={zoom}
+        options={mapOptions}
+      >
         {userLocation && <Marker position={userLocation} icon={userMarkerIcon} />}
         {restaurantsWithLatestComment
-          .filter(r => r.lat != null && r.lng != null)
-          .map((r) => <OverlayView key={r.id} position={{ lat: r.lat!, lng: r.lng! }} mapPaneName={OverlayView.OVERLAY_MOUSE_TARGET} getPixelPositionOffset={(w, h) => ({ x: -(w / 2), y: -h })}><PoplandBubble restaurant={r} onClick={() => handleBubbleClick(r)} /></OverlayView>)}
+          .filter((r) => r.lat != null && r.lng != null)
+          .map((r) => (
+            <OverlayView
+              key={r.id}
+              position={{ lat: r.lat!, lng: r.lng! }}
+              mapPaneName={OverlayView.OVERLAY_MOUSE_TARGET}
+              getPixelPositionOffset={(w, h) => ({ x: -(w / 2), y: -h })}
+            >
+              <PoplandBubble restaurant={r} onClick={() => handleBubbleClick(r)} />
+            </OverlayView>
+          ))}
       </GoogleMap>
       
       {isGachaModalOpen && <GachaModal onClose={() => setGachaModalOpen(false)} restaurants={restaurantsForGacha} />}
