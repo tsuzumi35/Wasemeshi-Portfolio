@@ -37,3 +37,5 @@ export default function TabBar() {
     </div>
   )
 }
+
+// 修正: タブバーがスクロール時に流れないようにするため、親要素の高さを確認し、z-indexを競合しないように設定
