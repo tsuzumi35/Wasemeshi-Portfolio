@@ -93,7 +93,11 @@ const mockRestaurantsForMap: RestaurantType[] = [
     featuredMenus: [],
     genreSub: '欧風カレー',
   },
-];
+].map(restaurant => ({
+  ...restaurant,
+  priceRangeLunchStr: restaurant.lunchMinPrice === 0 ? '-' : restaurant.priceRangeLunchStr,
+  priceRangeNightStr: restaurant.dinnerMinPrice === 0 ? '-' : restaurant.priceRangeNightStr,
+}));
 
 // --- マップのスタイル設定 ---
 const containerStyle = { width: "100%", height: "100%" };
