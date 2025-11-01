@@ -11,8 +11,53 @@ import { useBookmarks } from "@/lib/bookmark-context"
 import { formatPriceRange } from "@/lib/utils"
 import { SunIcon } from "@/components/icons/SunIcon"
 import { MoonIcon } from "@/components/icons/MoonIcon"
+// ▼▼▼ 認証機能のためにインポート ▼▼▼
+import { useSession } from "next-auth/react"
+import { useRouter } from "next/navigation"
+
+// --- ローディング中のスケルトン画面 ---
+function BookmarkPageSkeleton() {
+  return (
+    <div className="min-h-screen bg-[#F5F5F7] pb-16 animate-pulse">
+      <header className="bg-[#F5F5F7] border-b border-border px-4 py-3 sticky top-0 z-10">
+        <div className="max-w-md mx-auto flex items-center">
+          <div className="h-8 w-8 bg-gray-200 rounded-md mr-2 -ml-2"></div>
+          <div className="h-6 w-40 bg-gray-200 rounded-md mx-auto"></div>
+        </div>
+      </header>
+      <div className="px-4 py-4">
+        <div className="max-w-md mx-auto space-y-4">
+          {[...Array(3)].map((_, i) => (
+            <div key={i} className="bg-white rounded-lg shadow-sm p-4">
+              <div className="grid grid-cols-[7rem_1fr] gap-3">
+                <div className="w-28 h-28 bg-gray-200 rounded-md"></div>
+                <div className="space-y-3 py-2">
+                  <div className="h-4 w-3/4 bg-gray-200 rounded"></div>
+                  <div className="h-3 w-full bg-gray-200 rounded"></div>
+                  <div className="h-3 w-1/2 bg-gray-200 rounded"></div>
+                  <div className="h-3 w-1/3 bg-gray-200 rounded"></div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 
 export default function BookmarkPage() {
+  const router = useRouter()
+  // ▼▼▼【最重要】ここでログイン必須の設定を行います ▼▼▼
+  const { status } = useSession({
+    required: true,
+    onUnauthenticated() {
+      // 未認証の場合、カスタムログインページへリダイレクト
+      router.push('/login');
+    },
+  })
+
   const [restaurants, setRestaurants] = useState<Restaurant[]>([])
   const { bookmarkedIds, toggleBookmark, isBookmarked } = useBookmarks()
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null)
@@ -69,6 +114,11 @@ export default function BookmarkPage() {
     e.stopPropagation()
     e.preventDefault()
     toggleBookmark(restaurantId)
+  }
+
+  // ▼▼▼ ログイン状態を確認中は、ローディング画面を表示します ▼▼▼
+  if (status === "loading") {
+    return <BookmarkPageSkeleton />
   }
 
   return (

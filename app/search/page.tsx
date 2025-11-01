@@ -3,15 +3,16 @@
 import { useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { Plus, X, MessageCircle, Star, UploadCloud, LockKeyhole } from "lucide-react"
+// ▼▼▼ useRouterをインポート ▼▼▼
+import { useRouter } from "next/navigation"
+import { Plus, X, MessageCircle, Star, UploadCloud } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { cn } from "@/lib/utils"
-// ▼▼▼ 認証機能のためにインポート ▼▼▼
-import { useSession, signIn } from "next-auth/react"
+import { useSession } from "next-auth/react"
 
 // --- 仮のデータ ---
 const posts = [
@@ -54,7 +55,6 @@ function NewPostModal({ onClose }: { onClose: () => void }) {
           </button>
           <h2 className="text-2xl font-bold mb-6 text-center">新規投稿</h2>
           <form className="space-y-8">
-            {/* ▼▼▼【UI改善】写真アップロード部分 ▼▼▼ */}
             <div>
               <Label className="text-lg font-semibold">① 写真</Label>
               <div className="mt-2 p-4 border-2 border-dashed rounded-lg">
@@ -72,7 +72,6 @@ function NewPostModal({ onClose }: { onClose: () => void }) {
                 </div>
               </div>
             </div>
-            {/* ▲▲▲ ここまで改善 ▲▲▲ */}
 
             <div>
               <Label htmlFor="restaurant-search" className="text-lg font-semibold">② 飲食店</Label>
@@ -107,44 +106,25 @@ function NewPostModal({ onClose }: { onClose: () => void }) {
   );
 }
 
-// ▼▼▼【新規追加】ログインを促すモーダルコンポーネント ▼▼▼
-const GoogleIcon = () => ( <svg viewBox="0 0 48 48" className="h-5 w-5 mr-3"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.42-4.55H24v8.51h12.8c-.57 2.73-2.23 5.06-4.79 6.62l7.83 6.03C44.63 36.25 46.98 30.86 46.98 24.55z"></path><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.83-6.03c-2.15 1.45-4.92 2.3-8.06 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path><path fill="none" d="M0 0h48v48H0z"></path></svg> );
-
-function LoginPromptModal({ onClose }: { onClose: () => void }) {
-  return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex justify-center items-center p-4" onClick={onClose}>
-      <div className="bg-white rounded-lg shadow-xl w-full max-w-sm text-center p-8" onClick={(e) => e.stopPropagation()}>
-        <button onClick={onClose} className="absolute top-4 right-4 text-gray-400 hover:text-gray-600"><X className="h-6 w-6" /></button>
-        <LockKeyhole className="h-16 w-16 text-gray-300 mb-4 mx-auto" />
-        <h2 className="text-xl font-bold text-gray-800 mb-2">投稿するにはログインが必要です</h2>
-        <p className="text-gray-500 mb-6">Googleアカウントで簡単に始められます。</p>
-        <Button onClick={() => signIn("google")} className="bg-white hover:bg-gray-100 text-gray-700 font-semibold py-3 px-6 border border-gray-300 rounded-lg shadow-sm flex items-center justify-center w-full text-base">
-          <GoogleIcon />
-          Googleでログイン
-        </Button>
-      </div>
-    </div>
-  );
-}
-
 // --- メインの検索ページコンポーネント ---
 export default function SearchPage() {
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
   const [isPostModalOpen, setIsPostModalOpen] = useState(false);
-  // ▼▼▼ ログインモーダル用のstateを追加 ▼▼▼
-  const [isLoginPromptOpen, setIsLoginPromptOpen] = useState(false);
   
   const { status } = useSession();
+  // ▼▼▼ useRouterフックを初期化 ▼▼▼
+  const router = useRouter();
 
   const openModal = (post: Post) => setSelectedPost(post);
   const closeModal = () => setSelectedPost(null);
 
+  // ▼▼▼ 投稿ボタンの処理を修正 ▼▼▼
   const handlePostButtonClick = () => {
     if (status === "authenticated") {
       setIsPostModalOpen(true);
     } else {
-      // ▼▼▼ ログインモーダルを開くように変更 ▼▼▼
-      setIsLoginPromptOpen(true);
+      // 未ログインの場合は/loginページに遷移
+      router.push('/login');
     }
   };
 
@@ -180,11 +160,7 @@ export default function SearchPage() {
         </div>
       )}
 
-      {/* ログイン済みなら投稿モーダルを表示 */}
       {isPostModalOpen && <NewPostModal onClose={() => setIsPostModalOpen(false)} />}
-      
-      {/* 未ログインならログインモーダルを表示 */}
-      {isLoginPromptOpen && <LoginPromptModal onClose={() => setIsLoginPromptOpen(false)} />}
     </div>
   );
 }

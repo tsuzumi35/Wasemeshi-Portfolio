@@ -34,10 +34,12 @@ import { formatPriceRange, formatYen } from "@/lib/utils"
 import { useBookmarks } from "@/lib/bookmark-context"
 import { TagIcon } from "@/components/icons/TagIcon"
 import { Badge } from "@/components/ui/badge"
+// ▼▼▼ 認証機能のためにインポート ▼▼▼
+import { useSession } from "next-auth/react"
 
 export default function RestaurantList({ initialRestaurants, searchQuery }: { initialRestaurants: Restaurant[], searchQuery?: string }) {
-  // ...existing code...
-  // ...existing code...
+  // ▼▼▼ 認証状態を取得 ▼▼▼
+  const { status } = useSession()
   const router = useRouter()
   const [restaurants, setRestaurants] = useState<Restaurant[]>(initialRestaurants)
   const [inputValue, setInputValue] = useState(searchQuery || "")
@@ -307,10 +309,15 @@ export default function RestaurantList({ initialRestaurants, searchQuery }: { in
     return 0;
   })
 
+  // ▼▼▼ ブックマークボタンの処理を修正 ▼▼▼
   const handleToggleBookmark = (e: React.MouseEvent, restaurantId: string) => {
     e.stopPropagation()
     e.preventDefault()
-    toggleBookmark(restaurantId)
+    if (status === "authenticated") {
+      toggleBookmark(restaurantId)
+    } else {
+      router.push("/login")
+    }
   }
 
   const handleGenreSelect = (genre: string) => {
