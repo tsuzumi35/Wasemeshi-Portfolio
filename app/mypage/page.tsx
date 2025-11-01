@@ -101,7 +101,6 @@ export default function MyPage() {
                     </Button>
                   </div>
                 )}
-                <p className="text-sm text-slate-500 mt-1">メンバー登録日: 2025/08/01</p>
               </div>
             </CardContent>
           </Card>
